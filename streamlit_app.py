@@ -264,11 +264,78 @@ CORE_GROUPS = [
     ("🛁 Rooms & Garage", {"FullBath", "HalfBath", "GarageCars", "Fireplaces"}),
     ("⭐ Quality & Features", {"OverallQual", "OverallCond", "KitchenQual", "ExterQual", "CentralAir"}),
 ]
-CORE_BY_COL = {s["col"]: s for s in M.CORE}
+
+PRESETS = {
+    "Suburban (CollgCr)": {},
+    "Luxury (NridgHt)": {
+        "Neighborhood": "NridgHt",
+        "OverallQual": 9,
+        "GrLivArea": 3200,
+        "2ndFlrSF": 1400,
+        "YearBuilt": 2005,
+        "YearRemodAdd": 2006,
+        "TotalBsmtSF": 1600,
+        "BsmtFinSF1": 1200,
+        "BsmtUnfSF": 400,
+        "FullBath": 3,
+        "HalfBath": 1,
+        "Fireplaces": 2,
+        "GarageCars": 3,
+        "GarageArea": 820,
+        "LotArea": 18000,
+        "KitchenQual": "Ex",
+        "ExterQual": "Ex",
+        "BsmtQual": "Ex",
+    },
+    "Starter (OldTown)": {
+        "Neighborhood": "OldTown",
+        "OverallQual": 4,
+        "GrLivArea": 950,
+        "2ndFlrSF": 0,
+        "HouseStyle": "1Story",
+        "YearBuilt": 1948,
+        "YearRemodAdd": 1950,
+        "TotalBsmtSF": 700,
+        "BsmtFinType1": "Unf",
+        "BsmtFinSF1": 0,
+        "BsmtUnfSF": 700,
+        "FullBath": 1,
+        "HalfBath": 0,
+        "BsmtFullBath": 0,
+        "BsmtHalfBath": 0,
+        "CentralAir": "N",
+        "Fireplaces": 0,
+        "GarageCars": 1,
+        "GarageType": "Detchd",
+        "GarageArea": 280,
+        "LotArea": 5000,
+        "KitchenQual": "TA",
+        "ExterQual": "TA",
+    },
+}
+
+
+def apply_preset(overrides):
+    for spec in M.FORM:
+        col = spec["col"]
+        val = overrides.get(col, spec["value"])
+        if spec["widget"] == "num":
+            val = int(round(val))
+        st.session_state[f"field_{col}"] = val
+
 
 values_by_col = {}
 with left:
     st.subheader("Property details")
+    p_cols = st.columns(3)
+    for idx, (label, overrides) in enumerate(PRESETS.items()):
+        p_cols[idx].button(
+            label,
+            key=f"preset_{idx}",
+            on_click=apply_preset,
+            args=(overrides,),
+            use_container_width=True,
+        )
     with st.container(border=True):
         for group_title, group_cols in CORE_GROUPS:
             st.markdown(f'<div class="section-tag">{group_title}</div>', unsafe_allow_html=True)
