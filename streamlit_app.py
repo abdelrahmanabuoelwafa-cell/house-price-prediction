@@ -166,12 +166,18 @@ st.markdown(
             padding: 1rem 1.25rem;
             margin-bottom: 1rem;
         }
+        .range-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.25rem;
+        }
         .range-track {
             position: relative;
             height: 10px;
             background: #E2E8F0;
             border-radius: 999px;
-            margin: 0.9rem 0 0.5rem 0;
+            margin: 0.75rem 0 0.45rem 0;
         }
         .range-fill {
             position: absolute;
@@ -191,6 +197,14 @@ st.markdown(
             border-radius: 50%;
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
             transform: translateX(-50%);
+        }
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            color: #64748B;
+            font-weight: 600;
+            font-variant-numeric: lining-nums tabular-nums;
         }
         .driver-chip {
             display: inline-block;
@@ -413,10 +427,18 @@ with right:
                     </div>
                 </div>
                 <div class="range-card notranslate" translate="no">
-                    <div class="kpi-title">Position Within 12 Closest Comparable Sales</div>
+                    <div class="range-header">
+                        <span class="kpi-title">Where This Estimate Sits vs. 12 Closest Sales</span>
+                        <span class="kpi-title" style="color:#1D4ED8;">Blue dot = {price_str}</span>
+                    </div>
                     <div class="range-track">
                         <div class="range-fill" style="width: {pct:.1f}%;"></div>
                         <div class="range-dot" style="left: {pct:.1f}%;"></div>
+                    </div>
+                    <div class="range-labels">
+                        <span>Low: ${lo_s}</span>
+                        <span>Median: ${med_s}</span>
+                        <span>High: ${hi_s}</span>
                     </div>
                 </div>
                 """,
@@ -441,7 +463,7 @@ st.caption(
     "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
     "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently."
 )
-chips = "".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
+chips = " ".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
 st.markdown(
     f'<div class="notranslate" translate="no"><strong>Top SHAP value drivers:</strong><br>{chips}</div>',
     unsafe_allow_html=True,
