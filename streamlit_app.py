@@ -242,14 +242,9 @@ def widget(spec):
         index = options.index(spec["value"]) if spec["value"] in options else 0
         return st.selectbox(spec["label"], options=options, index=index, help=spec.get("help", ""), key=key)
     if spec["widget"] == "slider":
-        return st.slider(
-            spec["label"],
-            min_value=spec["lo"],
-            max_value=spec["hi"],
-            value=spec["value"],
-            step=spec["step"],
-            key=key,
-        )
+        options = list(range(spec["lo"], spec["hi"] + 1, spec["step"]))
+        index = options.index(spec["value"]) if spec["value"] in options else 0
+        return st.selectbox(spec["label"], options=options, index=index, key=key)
     return st.text_input(spec["label"], value=str(int(round(spec["value"]))), key=key)
 
 
