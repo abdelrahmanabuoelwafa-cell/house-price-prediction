@@ -1,0 +1,9 @@
+# Pinned to the exact versions the model was trained and saved with.
+# A different scikit-learn build can fail to unpickle the artifact, so these
+# lines matter more than they look.
+streamlit
+scikit-learn==1.7.2
+pandas==2.3.3
+numpy==2.2.6
+scipy==1.15.3
+joblib==1.6.0
