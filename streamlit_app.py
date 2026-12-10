@@ -250,7 +250,7 @@ def widget(spec):
             step=spec["step"],
             key=key,
         )
-    return st.number_input(spec["label"], value=int(round(spec["value"])), step=1, format="%d", key=key)
+    return st.text_input(spec["label"], value=str(int(round(spec["value"]))), key=key)
 
 
 st.markdown(
@@ -334,7 +334,7 @@ def apply_preset(overrides):
         col = spec["col"]
         val = overrides.get(col, spec["value"])
         if spec["widget"] == "num":
-            val = int(round(val))
+            val = str(int(round(val)))
         st.session_state[f"field_{col}"] = val
 
 
