@@ -16,8 +16,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Force Western/English digits (0-9) and LTR layout even on Arabic OS/browser locales,
-# and polish the visual hierarchy without changing any model logic or output text.
+# Force Western/English digits (0-9) and LTR layout even on Arabic OS/browser locales.
 st.markdown(
     """
     <style>
@@ -25,32 +24,42 @@ st.markdown(
             direction: ltr !important;
             unicode-bidi: embed;
             font-variant-numeric: lining-nums tabular-nums;
+            background-color: #F1F5F9;
         }
         .block-container {
-            padding-top: 2rem;
+            padding-top: 1.75rem;
             padding-bottom: 2.5rem;
-            max-width: 1220px;
+            max-width: 1260px;
         }
         .hero-card {
-            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #2563EB 100%);
             color: #F8FAFC;
-            padding: 1.5rem 1.75rem;
-            border-radius: 14px;
+            padding: 1.75rem 2rem;
+            border-radius: 16px;
             margin-bottom: 1.5rem;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+        }
+        .hero-eyebrow {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #93C5FD;
+            margin-bottom: 0.35rem;
         }
         .hero-card h1 {
-            margin: 0 0 0.4rem 0;
-            font-size: 1.9rem;
-            font-weight: 700;
+            margin: 0 0 0.45rem 0;
+            font-size: 2.05rem;
+            font-weight: 800;
             color: #FFFFFF;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
         }
         .hero-card p {
-            margin: 0 0 0.9rem 0;
-            color: #CBD5E1;
+            margin: 0 0 1rem 0;
+            color: #E2E8F0;
             font-size: 0.98rem;
-            line-height: 1.5;
+            line-height: 1.55;
+            max-width: 820px;
         }
         .badge-row {
             display: flex;
@@ -58,46 +67,145 @@ st.markdown(
             gap: 0.5rem;
         }
         .badge {
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #E2E8F0;
-            padding: 0.25rem 0.7rem;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #F8FAFC;
+            padding: 0.3rem 0.8rem;
             border-radius: 999px;
             font-size: 0.8rem;
-            font-weight: 500;
+            font-weight: 600;
+        }
+        .section-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: #2563EB;
+            margin: 0.65rem 0 0.35rem 0;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid #E2E8F0;
         }
         .price-banner {
-            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%);
             border: 1px solid #BFDBFE;
-            border-left: 5px solid #2563EB;
-            border-radius: 12px;
-            padding: 1.25rem 1.5rem;
+            border-left: 6px solid #2563EB;
+            border-radius: 14px;
+            padding: 1.4rem 1.6rem;
             margin-bottom: 1rem;
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
+        }
+        .price-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.35rem;
         }
         .price-label {
             font-size: 0.78rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.09em;
             color: #1D4ED8;
-            margin-bottom: 0.25rem;
         }
+        .band-pill {
+            padding: 0.22rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .band-low { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+        .band-med { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+        .band-high { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
         .price-value {
-            font-size: 2.5rem;
+            font-size: 2.75rem;
             font-weight: 800;
             color: #0F172A;
-            line-height: 1.1;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
             font-variant-numeric: lining-nums tabular-nums;
         }
         .price-sub {
-            font-size: 0.95rem;
-            color: #334155;
-            margin-top: 0.35rem;
+            font-size: 0.96rem;
+            color: #475569;
+            margin-top: 0.4rem;
             font-weight: 500;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .kpi-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-title {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748B;
+            margin-bottom: 0.2rem;
+        }
+        .kpi-num {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0F172A;
+            font-variant-numeric: lining-nums tabular-nums;
+        }
+        .range-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .range-track {
+            position: relative;
+            height: 10px;
+            background: #E2E8F0;
+            border-radius: 999px;
+            margin: 0.9rem 0 0.5rem 0;
+        }
+        .range-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: linear-gradient(90deg, #93C5FD, #2563EB);
+            border-radius: 999px;
+        }
+        .range-dot {
+            position: absolute;
+            top: -4px;
+            width: 18px;
+            height: 18px;
+            background: #1D4ED8;
+            border: 3px solid #FFFFFF;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+            transform: translateX(-50%);
+        }
+        .driver-chip {
+            display: inline-block;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            color: #334155;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            margin: 0.18rem 0.2rem 0.18rem 0;
         }
         div[data-testid="stExpander"] {
             background-color: #FFFFFF;
-            border-radius: 10px;
+            border-radius: 12px;
             border: 1px solid #E2E8F0;
         }
         input, select, textarea {
@@ -112,12 +220,13 @@ st.markdown(
 
 def widget(spec):
     col = spec["col"]
+    key = f"field_{col}"
     if spec["widget"] == "cat":
         if col == "Neighborhood":
-            return st.text_input(spec["label"], value=spec["value"], help=spec.get("help", ""))
+            return st.text_input(spec["label"], value=spec["value"], help=spec.get("help", ""), key=key)
         options = M.VALID[col]
         index = options.index(spec["value"]) if spec["value"] in options else 0
-        return st.selectbox(spec["label"], options=options, index=index, help=spec.get("help", ""))
+        return st.selectbox(spec["label"], options=options, index=index, help=spec.get("help", ""), key=key)
     if spec["widget"] == "slider":
         return st.slider(
             spec["label"],
@@ -125,13 +234,15 @@ def widget(spec):
             max_value=spec["hi"],
             value=spec["value"],
             step=spec["step"],
+            key=key,
         )
-    return st.number_input(spec["label"], value=int(round(spec["value"])), step=1, format="%d")
+    return st.number_input(spec["label"], value=int(round(spec["value"])), step=1, format="%d", key=key)
 
 
 st.markdown(
     """
     <div class="hero-card notranslate" translate="no">
+        <div class="hero-eyebrow">AI Mini Project 2 · Ames Housing Valuation</div>
         <h1>🏠 House Price Prediction</h1>
         <p>Ames Housing, 1,460 sales. Gradient Boosting on 79 features, log target,
         5-fold cross-validated MAE about $15,400. Fill in what you know and leave the rest at defaults.</p>
@@ -146,39 +257,105 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-left, right = st.columns([4, 5], gap="large")
+left, right = st.columns([5, 6], gap="large")
 
-values = []
+CORE_GROUPS = [
+    ("📍 Location & Size", {"Neighborhood", "LotArea", "GrLivArea", "TotalBsmtSF", "YearBuilt"}),
+    ("🛁 Rooms & Garage", {"FullBath", "HalfBath", "GarageCars", "Fireplaces"}),
+    ("⭐ Quality & Features", {"OverallQual", "OverallCond", "KitchenQual", "ExterQual", "CentralAir"}),
+]
+CORE_BY_COL = {s["col"]: s for s in M.CORE}
+
+values_by_col = {}
 with left:
     st.subheader("Property details")
     with st.container(border=True):
-        for spec in M.CORE:
-            values.append(widget(spec))
+        for group_title, group_cols in CORE_GROUPS:
+            st.markdown(f'<div class="section-tag">{group_title}</div>', unsafe_allow_html=True)
+            for spec in M.CORE:
+                if spec["col"] in group_cols:
+                    values_by_col[spec["col"]] = widget(spec)
+
     with st.expander("More detail (optional — 30 additional fields)", expanded=False):
         for spec in M.MORE:
-            values.append(widget(spec))
+            values_by_col[spec["col"]] = widget(spec)
+
     st.button("Estimate the price", type="primary", use_container_width=True)
+
+values = [values_by_col[spec["col"]] for spec in M.FORM]
 
 with right:
     st.subheader("Estimated valuation")
     headline, warn, assumed = M.estimate(*values)
 
     lines = headline.splitlines()
-    price_match = re.match(r"^##\s*(\$[\d,]+)", lines[0]) if lines else None
+    price_match = re.match(r"^##\s*\$([\d,]+)", lines[0]) if lines else None
     if price_match:
-        price_str = price_match.group(1)
+        price_num = float(price_match.group(1).replace(",", ""))
+        price_str = f"${price_match.group(1)}"
         sqft_line = lines[1] if len(lines) > 1 else ""
         rest_md = "\n".join(lines[2:]).strip()
+
+        if price_num < 140000:
+            band_cls, band_label = "band-low", "Low Band (< $140k)"
+        elif price_num <= 190000:
+            band_cls, band_label = "band-med", "Medium Band ($140k–$190k)"
+        else:
+            band_cls, band_label = "band-high", "High Band (> $190k)"
+
         st.markdown(
             f"""
             <div class="price-banner notranslate" translate="no">
-                <div class="price-label">Estimated Sale Price</div>
+                <div class="price-top">
+                    <span class="price-label">Estimated Sale Price</span>
+                    <span class="band-pill {band_cls}">{band_label}</span>
+                </div>
                 <div class="price-value">{price_str}</div>
                 <div class="price-sub">{sqft_line}</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
+        # Parse comparable range numbers from headline for KPI cards
+        comp_match = re.search(
+            r"sold for \$([\d,]+) to \$([\d,]+), middle value \$([\d,]+)",
+            headline,
+        )
+        if comp_match:
+            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
+            lo_f = float(lo_s.replace(",", ""))
+            hi_f = float(hi_s.replace(",", ""))
+            span = max(hi_f - lo_f, 1.0)
+            pct = max(0.0, min(100.0, (price_num - lo_f) / span * 100.0))
+
+            st.markdown(
+                f"""
+                <div class="kpi-grid notranslate" translate="no">
+                    <div class="kpi-card">
+                        <div class="kpi-title">12-Peer Low</div>
+                        <div class="kpi-num">${lo_s}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">12-Peer Median</div>
+                        <div class="kpi-num">${med_s}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">12-Peer High</div>
+                        <div class="kpi-num">${hi_s}</div>
+                    </div>
+                </div>
+                <div class="range-card notranslate" translate="no">
+                    <div class="kpi-title">Position Within 12 Closest Comparable Sales</div>
+                    <div class="range-track">
+                        <div class="range-fill" style="width: {pct:.1f}%;"></div>
+                        <div class="range-dot" style="left: {pct:.1f}%;"></div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
         if rest_md:
             with st.container(border=True):
                 st.markdown(rest_md)
@@ -188,7 +365,7 @@ with right:
     if warn:
         st.warning(warn)
 
-    with st.expander("Every field that was left at its default", expanded=True):
+    with st.expander("Every field that was left at its default", expanded=False):
         st.markdown(assumed)
 
 st.divider()
@@ -197,10 +374,8 @@ st.caption(
     "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
     "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently."
 )
+chips = "".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
 st.markdown(
-    "The notebook's SHAP analysis puts **"
-    + ", ".join(M.TOP_DRIVERS[:-1])
-    + "** and **"
-    + M.TOP_DRIVERS[-1]
-    + "** at the top. Every one of them is on this form or derived from it."
+    f'<div class="notranslate" translate="no"><strong>Top SHAP value drivers:</strong><br>{chips}</div>',
+    unsafe_allow_html=True,
 )
