@@ -321,7 +321,7 @@ def widget(spec):
         options = list(range(spec["lo"], spec["hi"] + 1, spec["step"]))
         index = options.index(spec["value"]) if spec["value"] in options else 0
         return st.selectbox(spec["label"], options=options, index=index, key=key)
-    return st.number_input(spec["label"], value=int(round(spec["value"])), step=1, format="%d", key=key)
+    return st.text_input(spec["label"], value=str(int(round(spec["value"]))), key=key)
 
 
 st.markdown(
@@ -382,7 +382,7 @@ def apply_preset(overrides):
         col = spec["col"]
         val = overrides.get(col, spec["value"])
         if spec["widget"] == "num":
-            val = int(round(val))
+            val = str(int(round(val)))
         st.session_state[f"field_{col}"] = val
 
 
@@ -415,6 +415,16 @@ values = [values_by_col[spec["col"]] for spec in M.FORM]
 
 with right:
     st.subheader("Estimated valuation")
+    bad_nums = []
+    for spec in M.FORM:
+        if spec["widget"] == "num":
+            raw_v = str(values_by_col[spec["col"]]).strip()
+            try:
+                float(raw_v)
+            except ValueError:
+                bad_nums.append(f'**{spec["label"]}** (`{raw_v or "empty"}`)')
+    if bad_nums:
+        st.error("Please enter a valid number for: " + ", ".join(bad_nums))
     headline, warn, assumed = M.estimate(*values)
 
     if warn:
