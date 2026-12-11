@@ -245,7 +245,7 @@ def widget(spec):
         options = list(range(spec["lo"], spec["hi"] + 1, spec["step"]))
         index = options.index(spec["value"]) if spec["value"] in options else 0
         return st.selectbox(spec["label"], options=options, index=index, key=key)
-    return st.text_input(spec["label"], value=str(int(round(spec["value"]))), key=key)
+    return st.number_input(spec["label"], value=int(round(spec["value"])), step=1, format="%d", key=key)
 
 
 st.markdown(
@@ -253,11 +253,11 @@ st.markdown(
     <div class="hero-card notranslate" translate="no">
         <div class="hero-eyebrow">AI Mini Project 2 · Ames Housing Valuation</div>
         <h1>🏠 House Price Prediction</h1>
-        <p>Ames Housing, 1,460 sales. Gradient Boosting on 79 features, log target,
+        <p>Ames Housing, 1,460 sales. Gradient Boosting on 82 features, log target,
         5-fold cross-validated MAE about $15,400. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
             <span class="badge">Gradient Boosting · 400 trees</span>
-            <span class="badge">79 Features (44 on form)</span>
+            <span class="badge">82 Features (44 on form)</span>
             <span class="badge">Test R² 0.89</span>
             <span class="badge">Test MAE ~$15,692</span>
         </div>
@@ -280,21 +280,33 @@ PRESETS = {
         "Neighborhood": "NridgHt",
         "OverallQual": 9,
         "GrLivArea": 3200,
-        "2ndFlrSF": 1400,
+        "2ndFlrSF": 1600,
+        "HouseStyle": "2Story",
         "YearBuilt": 2005,
         "YearRemodAdd": 2006,
         "TotalBsmtSF": 1600,
-        "BsmtFinSF1": 1200,
-        "BsmtUnfSF": 400,
+        "BsmtFinSF1": 1400,
+        "BsmtUnfSF": 200,
+        "BsmtExposure": "Av",
         "FullBath": 3,
         "HalfBath": 1,
         "Fireplaces": 2,
+        "FireplaceQu": "Ex",
         "GarageCars": 3,
+        "GarageType": "BuiltIn",
+        "GarageFinish": "Fin",
         "GarageArea": 820,
         "LotArea": 18000,
         "KitchenQual": "Ex",
         "ExterQual": "Ex",
         "BsmtQual": "Ex",
+        "HeatingQC": "Ex",
+        "MasVnrType": "Stone",
+        "MasVnrArea": 400,
+        "TotRmsAbvGrd": 11,
+        "BedroomAbvGr": 4,
+        "WoodDeckSF": 350,
+        "OpenPorchSF": 150,
     },
     "Starter (OldTown)": {
         "Neighborhood": "OldTown",
@@ -303,7 +315,7 @@ PRESETS = {
         "2ndFlrSF": 0,
         "HouseStyle": "1Story",
         "YearBuilt": 1948,
-        "YearRemodAdd": 1950,
+        "YearRemodAdd": 1980,
         "TotalBsmtSF": 700,
         "BsmtFinType1": "Unf",
         "BsmtFinSF1": 0,
@@ -316,10 +328,12 @@ PRESETS = {
         "Fireplaces": 0,
         "GarageCars": 1,
         "GarageType": "Detchd",
-        "GarageArea": 280,
+        "GarageArea": 240,
         "LotArea": 5000,
         "KitchenQual": "TA",
         "ExterQual": "TA",
+        "BsmtQual": "TA",
+        "OverallCond": 5,
     },
 }
 
@@ -329,7 +343,7 @@ def apply_preset(overrides):
         col = spec["col"]
         val = overrides.get(col, spec["value"])
         if spec["widget"] == "num":
-            val = str(int(round(val)))
+            val = int(round(val))
         st.session_state[f"field_{col}"] = val
 
 
@@ -372,12 +386,22 @@ with right:
         sqft_line = lines[1] if len(lines) > 1 else ""
         rest_md = "\n".join(lines[2:]).strip()
 
-        if price_num < 140000:
-            band_cls, band_label = "band-low", "Low Band (< $140k)"
-        elif price_num <= 190000:
-            band_cls, band_label = "band-med", "Medium Band ($140k–$190k)"
+        comp_match = re.search(
+            r"sold for \$([\d,]+) to \$([\d,]+), middle value \$([\d,]+)",
+            headline,
+        )
+        if comp_match:
+            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
+            lo_f = float(lo_s.replace(",", ""))
+            hi_f = float(hi_s.replace(",", ""))
+            if price_num < lo_f:
+                band_cls, band_label = "band-low", "Below 12-Peer Range"
+            elif price_num > hi_f:
+                band_cls, band_label = "band-high", "Above 12-Peer Range"
+            else:
+                band_cls, band_label = "band-med", "Inside 12-Peer Range"
         else:
-            band_cls, band_label = "band-high", "High Band (> $190k)"
+            band_cls, band_label = "band-med", "Model Estimate"
 
         st.markdown(
             f"""
@@ -393,15 +417,7 @@ with right:
             unsafe_allow_html=True,
         )
 
-        # Parse comparable range numbers from headline for KPI cards
-        comp_match = re.search(
-            r"sold for \$([\d,]+) to \$([\d,]+), middle value \$([\d,]+)",
-            headline,
-        )
         if comp_match:
-            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
-            lo_f = float(lo_s.replace(",", ""))
-            hi_f = float(hi_s.replace(",", ""))
             span = max(hi_f - lo_f, 1.0)
             pct = max(0.0, min(100.0, (price_num - lo_f) / span * 100.0))
 
