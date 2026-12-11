@@ -6,6 +6,7 @@ same defaults, same output text, same prediction logic (see model_logic.py).
 
 import re
 import streamlit as st
+import streamlit.components.v1 as components
 
 import model_logic as M
 
@@ -232,6 +233,81 @@ st.markdown(
 )
 
 
+# Numbers must read 1,500 and $182,936 on every device. The CSS above already
+# forces left-to-right; this adds a phone summary strip and pins the page
+# language, blocks machine translation and forces the browser's number
+# formatter to en-US, so no locale can turn the digits Arabic.
+st.markdown(
+    """
+    <style>
+        .mobile-price { display: none; }
+        @media (max-width: 700px) {
+            .mobile-price {
+                display: flex; flex-wrap: wrap; align-items: center;
+                gap: 0.35rem 0.75rem; background: #FFFFFF; border: 1px solid #BFDBFE;
+                border-left: 6px solid #2563EB; border-radius: 14px;
+                padding: 0.85rem 1rem; margin-bottom: 0.75rem;
+                max-width: 100%; box-sizing: border-box;
+            }
+            .mp-label { flex: 0 1 auto; font-size: 0.7rem; font-weight: 700;
+                        text-transform: uppercase; letter-spacing: 0.08em;
+                        color: #1D4ED8; line-height: 1.2; }
+            .mp-value { flex: 0 0 auto; font-size: 1.6rem; font-weight: 800;
+                        color: #0F172A; font-variant-numeric: lining-nums tabular-nums; }
+            .mp-pill { flex: 0 1 auto; max-width: 100%; font-size: 0.66rem;
+                       font-weight: 700; padding: 0.22rem 0.55rem; border-radius: 999px;
+                       white-space: normal; overflow-wrap: break-word; text-align: center; }
+        }
+        @media (max-width: 430px) {
+            /* the pill gets its own line, so no label can run off the card */
+            .mp-pill { flex: 1 1 100%; margin-top: 0.1rem; }
+            .mp-label { flex: 1 1 auto; }
+            .mp-value { font-size: 1.45rem; }
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+DIGITS_JS = """
+<script>
+(function () {
+  try {
+    var P = window.parent, d = P.document;
+    d.documentElement.setAttribute('lang', 'en');
+    d.documentElement.setAttribute('dir', 'ltr');
+    d.documentElement.setAttribute('translate', 'no');
+    if (!d.querySelector('meta[name="google"][content="notranslate"]')) {
+      var m = d.createElement('meta');
+      m.setAttribute('name', 'google');
+      m.setAttribute('content', 'notranslate');
+      (d.head || d.documentElement).appendChild(m);
+    }
+    if (!P.__latinDigits) {
+      P.__latinDigits = true;
+      var NF = P.Intl.NumberFormat;
+      function EnNF(locales, options) {
+        return new NF(locales === undefined ? 'en-US' : locales, options);
+      }
+      EnNF.prototype = NF.prototype;
+      EnNF.supportedLocalesOf = NF.supportedLocalesOf;
+      P.Intl.NumberFormat = EnNF;
+      var TLS = P.Number.prototype.toLocaleString;
+      P.Number.prototype.toLocaleString = function (l, o) {
+        return TLS.call(this, l === undefined ? 'en-US' : l, o);
+      };
+    }
+  } catch (e) {}
+})();
+</script>
+"""
+
+try:
+    st.iframe(DIGITS_JS, height=0)
+except Exception:  # older Streamlit without st.iframe
+    components.html(DIGITS_JS, height=0)
+
+
 def widget(spec):
     col = spec["col"]
     key = f"field_{col}"
@@ -257,7 +333,7 @@ st.markdown(
         5-fold cross-validated MAE about $15,400. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
             <span class="badge">Gradient Boosting · 400 trees</span>
-            <span class="badge">82 Features (44 on form)</span>
+            <span class="badge">82 features (44 on form)</span>
             <span class="badge">Test R² 0.89</span>
             <span class="badge">Test MAE ~$15,692</span>
         </div>
@@ -265,6 +341,8 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+top_slot = st.container()
 
 left, right = st.columns([5, 6], gap="large")
 
@@ -277,63 +355,24 @@ CORE_GROUPS = [
 PRESETS = {
     "Suburban (CollgCr)": {},
     "Luxury (NridgHt)": {
-        "Neighborhood": "NridgHt",
-        "OverallQual": 9,
-        "GrLivArea": 3200,
-        "2ndFlrSF": 1600,
-        "HouseStyle": "2Story",
-        "YearBuilt": 2005,
-        "YearRemodAdd": 2006,
-        "TotalBsmtSF": 1600,
-        "BsmtFinSF1": 1400,
-        "BsmtUnfSF": 200,
-        "BsmtExposure": "Av",
-        "FullBath": 3,
-        "HalfBath": 1,
-        "Fireplaces": 2,
-        "FireplaceQu": "Ex",
-        "GarageCars": 3,
-        "GarageType": "BuiltIn",
-        "GarageFinish": "Fin",
-        "GarageArea": 820,
-        "LotArea": 18000,
-        "KitchenQual": "Ex",
-        "ExterQual": "Ex",
-        "BsmtQual": "Ex",
-        "HeatingQC": "Ex",
-        "MasVnrType": "Stone",
-        "MasVnrArea": 400,
-        "TotRmsAbvGrd": 11,
-        "BedroomAbvGr": 4,
-        "WoodDeckSF": 350,
-        "OpenPorchSF": 150,
+        "Neighborhood": "NridgHt", "OverallQual": 9, "GrLivArea": 3200, "2ndFlrSF": 1600,
+        "YearBuilt": 2005, "YearRemodAdd": 2005, "TotalBsmtSF": 1600, "BsmtFinSF1": 1200,
+        "BsmtUnfSF": 400, "FullBath": 3, "HalfBath": 1, "Fireplaces": 2, "GarageCars": 3,
+        "GarageArea": 750, "GarageYrBlt": 2005, "LotArea": 18000, "KitchenQual": "Ex",
+        "ExterQual": "Ex", "BsmtQual": "Ex", "BsmtExposure": "Gd", "FireplaceQu": "Ex",
+        "GarageFinish": "Fin", "MasVnrType": "Stone", "MasVnrArea": 400, "OverallCond": 6,
+        "BedroomAbvGr": 4, "TotRmsAbvGrd": 10, "WoodDeckSF": 200, "OpenPorchSF": 60, "MoSold": 5,
     },
     "Starter (OldTown)": {
-        "Neighborhood": "OldTown",
-        "OverallQual": 4,
-        "GrLivArea": 950,
-        "2ndFlrSF": 0,
-        "HouseStyle": "1Story",
-        "YearBuilt": 1948,
-        "YearRemodAdd": 1980,
-        "TotalBsmtSF": 700,
-        "BsmtFinType1": "Unf",
-        "BsmtFinSF1": 0,
-        "BsmtUnfSF": 700,
-        "FullBath": 1,
-        "HalfBath": 0,
-        "BsmtFullBath": 0,
-        "BsmtHalfBath": 0,
-        "CentralAir": "N",
-        "Fireplaces": 0,
-        "GarageCars": 1,
-        "GarageType": "Detchd",
-        "GarageArea": 240,
-        "LotArea": 5000,
-        "KitchenQual": "TA",
-        "ExterQual": "TA",
-        "BsmtQual": "TA",
-        "OverallCond": 5,
+        "Neighborhood": "OldTown", "OverallQual": 4, "GrLivArea": 950, "2ndFlrSF": 0,
+        "HouseStyle": "1Story", "YearBuilt": 1948, "YearRemodAdd": 1975, "TotalBsmtSF": 700,
+        "BsmtFinType1": "Unf", "BsmtFinSF1": 0, "BsmtUnfSF": 700, "FullBath": 1, "HalfBath": 0,
+        "BsmtFullBath": 0, "BsmtHalfBath": 0, "CentralAir": "N", "Electrical": "FuseF",
+        "Fireplaces": 0, "FireplaceQu": "None", "GarageCars": 1, "GarageType": "Detchd",
+        "GarageArea": 300, "GarageYrBlt": 1948, "GarageFinish": "Unf", "LotArea": 5000,
+        "KitchenQual": "TA", "ExterQual": "TA", "BsmtQual": "Fa", "BsmtExposure": "No",
+        "HeatingQC": "TA", "Foundation": "BrkTil", "BedroomAbvGr": 2, "TotRmsAbvGrd": 5,
+        "WoodDeckSF": 0, "OpenPorchSF": 30, "MoSold": 4, "YrSold": 2009, "OverallCond": 6,
     },
 }
 
@@ -378,6 +417,10 @@ with right:
     st.subheader("Estimated valuation")
     headline, warn, assumed = M.estimate(*values)
 
+    if warn:
+        # straight above the price, never below the cards
+        st.warning(warn.replace("$", "\\$"))
+
     lines = headline.splitlines()
     price_match = re.match(r"^##\s*\$([\d,]+)", lines[0]) if lines else None
     if price_match:
@@ -390,18 +433,32 @@ with right:
             r"sold for \$([\d,]+) to \$([\d,]+), middle value \$([\d,]+)",
             headline,
         )
-        if comp_match:
-            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
-            lo_f = float(lo_s.replace(",", ""))
-            hi_f = float(hi_s.replace(",", ""))
+        nb = str(values_by_col.get("Neighborhood", "")).strip()
+        if nb and nb not in M.VALID["Neighborhood"]:
+            band_cls, band_label = "band-low", "Neighbourhood not recognised"
+        elif warn:
+            band_cls, band_label = "band-low", "Inputs need checking"
+        elif comp_match:
+            lo_f = float(comp_match.group(1).replace(",", ""))
+            hi_f = float(comp_match.group(2).replace(",", ""))
             if price_num < lo_f:
-                band_cls, band_label = "band-low", "Below 12-Peer Range"
+                band_cls, band_label = "band-med", "Below the 12-peer range"
             elif price_num > hi_f:
-                band_cls, band_label = "band-high", "Above 12-Peer Range"
+                band_cls, band_label = "band-low", "Above the 12-peer range"
             else:
-                band_cls, band_label = "band-med", "Inside 12-Peer Range"
+                band_cls, band_label = "band-high", "Inside the 12-peer range"
         else:
-            band_cls, band_label = "band-med", "Model Estimate"
+            band_cls, band_label = "band-med", ""
+
+        with top_slot:
+            st.markdown(
+                f'<div class="mobile-price notranslate" translate="no">'
+                f'<span class="mp-label">Estimated sale price</span>'
+                f'<span class="mp-value">{price_str}</span>'
+                f'<span class="mp-pill {band_cls}">{band_label}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
         st.markdown(
             f"""
@@ -417,7 +474,11 @@ with right:
             unsafe_allow_html=True,
         )
 
+        # Comparable range numbers were parsed above for the pill and the cards
         if comp_match:
+            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
+            lo_f = float(lo_s.replace(",", ""))
+            hi_f = float(hi_s.replace(",", ""))
             span = max(hi_f - lo_f, 1.0)
             pct = max(0.0, min(100.0, (price_num - lo_f) / span * 100.0))
 
@@ -458,12 +519,10 @@ with right:
 
         if rest_md:
             with st.container(border=True):
-                st.markdown(rest_md)
+                # a pair of $ signs would otherwise be read as a maths formula
+                st.markdown(rest_md.replace("$", "\\$"))
     else:
         st.markdown(headline)
-
-    if warn:
-        st.warning(warn)
 
     with st.expander("Every field that was left at its default", expanded=False):
         st.markdown(assumed)
