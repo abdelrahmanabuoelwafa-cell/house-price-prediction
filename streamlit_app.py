@@ -335,7 +335,7 @@ st.markdown(
             <span class="badge">Gradient Boosting · 400 trees</span>
             <span class="badge">82 features (44 on form)</span>
             <span class="badge">Test R² 0.89</span>
-            <span class="badge">Test MAE ~$15,692</span>
+            <span class="badge">Test MAE $15,751</span>
         </div>
     </div>
     """,
