@@ -23,3 +23,19 @@ garage, lot size, neighbourhood and the main quality ratings.
 pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
+
+## Consistency check
+
+Every number in the report, the slides and the study sheet has to match the
+notebook's saved outputs. To check that after any edit:
+
+    pip install python-pptx          # only needed for the slides
+    python3 check_consistency.py --notebook House_Price_Prediction_v8_fixed.ipynb \
+        --report AI_Mini_Project_2_Report_v9_Corrected.pdf \
+        --slides AI_Mini_Project_2_Slides_v9_Corrected.pptx \
+        --sheet AI_Mini_Project_2_Study_Sheet_Final.pdf
+
+It reads the metrics out of the .ipynb outputs, then lists (a) any document that
+still prints a claim we know is wrong, with the file and page, and (b) any
+amount the notebook does not contain, for a human to eyeball. `--strict` exits
+non-zero when (a) is not empty, so it can gate a release.
