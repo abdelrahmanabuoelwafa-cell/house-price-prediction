@@ -639,19 +639,10 @@ with right:
         table = pd.DataFrame([
             {"Section": "main" if d["section"] == "core" else "more detail",
              "Field": d["label"],
-             "Moves the estimate by": d["effect"],
-             "Lowest estimate": d["low"],
-             "Highest estimate": d["high"]}
+             "Moves the estimate by": f"${d['effect']:,.0f}"}
             for d in EFFECTS
         ])
-        st.dataframe(
-            table, hide_index=True, use_container_width=True,
-            column_config={
-                "Moves the estimate by": st.column_config.NumberColumn(format="$%.0f"),
-                "Lowest estimate": st.column_config.NumberColumn(format="$%.0f"),
-                "Highest estimate": st.column_config.NumberColumn(format="$%.0f"),
-            },
-        )
+        st.dataframe(table, hide_index=True, use_container_width=True)
 
 st.divider()
 st.caption(
