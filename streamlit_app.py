@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 import model_logic as M
 
 st.set_page_config(
-    page_title="House Price Prediction · Ames Housing",
+    page_title="AmesValue · House Price Estimator",
     page_icon="🏠",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -26,79 +26,115 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         html, body, [data-testid="stAppViewContainer"], .stApp {
             direction: ltr !important;
             unicode-bidi: embed;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             font-variant-numeric: lining-nums tabular-nums;
-            background-color: #F1F5F9;
+            background-color: #F4F6FA;
         }
         .block-container {
-            padding-top: 1.75rem;
-            padding-bottom: 2.5rem;
-            max-width: 1260px;
+            padding-top: 1.5rem;
+            padding-bottom: 2.75rem;
+            max-width: 1280px;
+        }
+        header[data-testid="stHeader"] {
+            background: transparent;
         }
         .hero-card {
-            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #2563EB 100%);
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.22) 0%, transparent 42%),
+                radial-gradient(circle at 12% 85%, rgba(37, 99, 235, 0.28) 0%, transparent 45%),
+                linear-gradient(135deg, #0B132B 0%, #1C2541 52%, #1E3A8A 100%);
             color: #F8FAFC;
-            padding: 1.75rem 2rem;
-            border-radius: 16px;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+            padding: 1.9rem 2.2rem;
+            border-radius: 20px;
+            margin-bottom: 1.65rem;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 18px 40px rgba(11, 19, 43, 0.16);
         }
         .hero-eyebrow {
-            font-size: 0.75rem;
+            display: inline-block;
+            font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: #93C5FD;
-            margin-bottom: 0.35rem;
+            color: #7DD3FC;
+            background: rgba(125, 211, 252, 0.12);
+            border: 1px solid rgba(125, 211, 252, 0.25);
+            padding: 0.24rem 0.7rem;
+            border-radius: 999px;
+            margin-bottom: 0.65rem;
         }
         .hero-card h1 {
-            margin: 0 0 0.45rem 0;
-            font-size: 2.05rem;
+            margin: 0 0 0.5rem 0;
+            font-size: 2.2rem;
             font-weight: 800;
             color: #FFFFFF;
-            letter-spacing: -0.025em;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
         }
         .hero-card p {
-            margin: 0 0 1rem 0;
-            color: #E2E8F0;
+            margin: 0 0 1.15rem 0;
+            color: #CBD5E1;
             font-size: 0.98rem;
-            line-height: 1.55;
-            max-width: 820px;
+            line-height: 1.6;
+            max-width: 780px;
         }
         .badge-row {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.5rem;
+            gap: 0.55rem;
         }
         .badge {
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             color: #F8FAFC;
-            padding: 0.3rem 0.8rem;
+            padding: 0.34rem 0.85rem;
             border-radius: 999px;
-            font-size: 0.8rem;
+            font-size: 0.79rem;
             font-weight: 600;
         }
+        .pane-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0F172A;
+            letter-spacing: -0.015em;
+            margin: 0 0 0.25rem 0;
+        }
+        .pane-sub {
+            font-size: 0.83rem;
+            color: #64748B;
+            margin: 0 0 0.65rem 0;
+        }
         .section-tag {
-            font-size: 0.72rem;
-            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.73rem;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.09em;
-            color: #2563EB;
-            margin: 0.65rem 0 0.35rem 0;
-            padding-bottom: 0.25rem;
+            letter-spacing: 0.1em;
+            color: #1D4ED8;
+            margin: 0.85rem 0 0.45rem 0;
+            padding-bottom: 0.35rem;
             border-bottom: 1px solid #E2E8F0;
         }
         .price-banner {
-            background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%);
+            background:
+                radial-gradient(circle at 95% 15%, rgba(37, 99, 235, 0.08) 0%, transparent 50%),
+                linear-gradient(135deg, #FFFFFF 0%, #F0F7FF 100%);
             border: 1px solid #BFDBFE;
             border-left: 6px solid #2563EB;
-            border-radius: 14px;
-            padding: 1.4rem 1.6rem;
+            border-radius: 16px;
+            padding: 1.55rem 1.75rem;
             margin-bottom: 1rem;
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
+            box-shadow: 0 10px 28px rgba(37, 99, 235, 0.09);
         }
         .price-top {
             display: flex;
@@ -106,127 +142,174 @@ st.markdown(
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
-            margin-bottom: 0.35rem;
+            margin-bottom: 0.45rem;
         }
         .price-label {
-            font-size: 0.78rem;
-            font-weight: 700;
+            font-size: 0.75rem;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.09em;
+            letter-spacing: 0.11em;
             color: #1D4ED8;
         }
         .band-pill {
-            padding: 0.22rem 0.75rem;
+            padding: 0.26rem 0.82rem;
             border-radius: 999px;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 700;
+            letter-spacing: 0.01em;
         }
         .band-low { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
         .band-med { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
         .band-high { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
         .price-value {
-            font-size: 2.75rem;
+            font-size: 2.95rem;
             font-weight: 800;
-            color: #0F172A;
-            line-height: 1.08;
-            letter-spacing: -0.02em;
+            color: #0B132B;
+            line-height: 1.06;
+            letter-spacing: -0.03em;
             font-variant-numeric: lining-nums tabular-nums;
         }
         .price-sub {
-            font-size: 0.96rem;
+            font-size: 0.95rem;
             color: #475569;
-            margin-top: 0.4rem;
-            font-weight: 500;
+            margin-top: 0.45rem;
+            font-weight: 600;
         }
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 0.75rem;
+            gap: 0.8rem;
             margin-bottom: 1rem;
         }
         .kpi-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 0.85rem 1rem;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            border-top: 3px solid #CBD5E1;
+            border-radius: 14px;
+            padding: 0.95rem 1.05rem;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-card.kpi-med {
+            border-top-color: #2563EB;
         }
         .kpi-title {
-            font-size: 0.72rem;
-            font-weight: 600;
+            font-size: 0.7rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             color: #64748B;
-            margin-bottom: 0.2rem;
+            margin-bottom: 0.25rem;
         }
         .kpi-num {
-            font-size: 1.2rem;
-            font-weight: 700;
+            font-size: 1.28rem;
+            font-weight: 800;
             color: #0F172A;
             font-variant-numeric: lining-nums tabular-nums;
         }
         .range-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 1rem 1.25rem;
+            border-radius: 14px;
+            padding: 1.1rem 1.3rem;
             margin-bottom: 1rem;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
         }
         .range-header {
             display: flex;
             justify-content: space-between;
             align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.4rem;
             margin-bottom: 0.25rem;
         }
         .range-track {
             position: relative;
-            height: 10px;
+            height: 11px;
             background: #E2E8F0;
             border-radius: 999px;
-            margin: 0.75rem 0 0.45rem 0;
+            margin: 0.8rem 0 0.5rem 0;
         }
         .range-fill {
             position: absolute;
             top: 0;
             left: 0;
             height: 100%;
-            background: linear-gradient(90deg, #93C5FD, #2563EB);
+            background: linear-gradient(90deg, #60A5FA, #2563EB);
             border-radius: 999px;
         }
         .range-dot {
             position: absolute;
-            top: -4px;
-            width: 18px;
-            height: 18px;
+            top: -4.5px;
+            width: 20px;
+            height: 20px;
             background: #1D4ED8;
             border: 3px solid #FFFFFF;
             border-radius: 50%;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+            box-shadow: 0 2px 8px rgba(29, 78, 216, 0.45);
             transform: translateX(-50%);
         }
         .range-labels {
             display: flex;
             justify-content: space-between;
-            font-size: 0.76rem;
+            font-size: 0.77rem;
             color: #64748B;
             font-weight: 600;
             font-variant-numeric: lining-nums tabular-nums;
         }
+        .driver-box {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+            margin-top: 0.5rem;
+        }
+        .driver-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0F172A;
+            margin-bottom: 0.5rem;
+        }
         .driver-chip {
             display: inline-block;
-            background: #FFFFFF;
+            background: #F8FAFC;
             border: 1px solid #CBD5E1;
-            color: #334155;
-            padding: 0.22rem 0.65rem;
+            color: #1E293B;
+            padding: 0.26rem 0.72rem;
             border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 500;
-            margin: 0.18rem 0.2rem 0.18rem 0;
+            font-size: 0.77rem;
+            font-weight: 600;
+            margin: 0.2rem 0.25rem 0.2rem 0;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF;
+            border-radius: 16px;
+            border-color: #E2E8F0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
         }
         div[data-testid="stExpander"] {
             background-color: #FFFFFF;
-            border-radius: 12px;
+            border-radius: 14px;
             border: 1px solid #E2E8F0;
+        }
+        div.stButton > button[kind="secondary"] {
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.82rem;
+            border: 1px solid #CBD5E1;
+            background-color: #FFFFFF;
+            color: #0F172A;
+        }
+        div.stButton > button[kind="secondary"]:hover {
+            border-color: #2563EB;
+            color: #1D4ED8;
+            background-color: #EFF6FF;
+        }
+        div.stButton > button[kind="primary"] {
+            border-radius: 12px;
+            font-weight: 700;
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
         }
         input, select, textarea {
             direction: ltr !important;
@@ -401,8 +484,8 @@ def widget(spec):
 st.markdown(
     f"""
     <div class="hero-card notranslate" translate="no">
-        <div class="hero-eyebrow">AI Mini Project 2 · Ames Housing Valuation</div>
-        <h1>🏠 House Price Prediction</h1>
+        <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
+        <h1>🏠 AmesValue — House Price Estimator</h1>
         <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
         notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
@@ -462,7 +545,7 @@ def apply_preset(overrides):
 
 values_by_col = {}
 with left:
-    st.subheader("Property details")
+    st.markdown('<div class="pane-title">Property details</div><div class="pane-sub">Load a benchmark home or customise the specs below</div>', unsafe_allow_html=True)
     p_cols = st.columns(3)
     for idx, (label, overrides) in enumerate(PRESETS.items()):
         p_cols[idx].button(
@@ -503,7 +586,7 @@ if previous_values and len(previous_values) == len(values) and current_price is 
 st.session_state["previous_values"] = list(values)
 
 with right:
-    st.subheader("Estimated valuation")
+    st.markdown('<div class="pane-title">Estimated valuation</div><div class="pane-sub">Live model output compared against the 12 closest Ames sales</div>', unsafe_allow_html=True)
     bad_nums = []
     for spec in M.FORM:
         if spec["widget"] == "num":
@@ -592,7 +675,7 @@ with right:
                         <div class="kpi-title">12-Peer Low</div>
                         <div class="kpi-num">${lo_s}</div>
                     </div>
-                    <div class="kpi-card">
+                    <div class="kpi-card kpi-med">
                         <div class="kpi-title">12-Peer Median</div>
                         <div class="kpi-num">${med_s}</div>
                     </div>
@@ -655,6 +738,6 @@ st.caption(
 )
 chips = " ".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
 st.markdown(
-    f'<div class="notranslate" translate="no"><strong>Top SHAP value drivers:</strong><br>{chips}</div>',
+    f'<div class="driver-box notranslate" translate="no"><div class="driver-title">Top SHAP value drivers</div>{chips}</div>',
     unsafe_allow_html=True,
 )
