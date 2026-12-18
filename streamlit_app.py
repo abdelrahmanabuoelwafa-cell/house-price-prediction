@@ -40,9 +40,16 @@ st.markdown(
             color: #111A17;
         }
         .block-container {
-            padding-top: 1.25rem;
+            padding-top: 0.75rem;
             padding-bottom: 2.5rem;
-            max-width: 1300px;
+            max-width: 1320px;
+        }
+        /* Make the embedded WebGL2 hero iframe full-bleed rounded card */
+        iframe[title="streamlit_components_v1.html_v1.html"],
+        div[data-testid="stHtml"] iframe {
+            border-radius: 20px;
+            box-shadow: 0 20px 44px rgba(11, 20, 38, 0.22);
+            border: 1px solid #1E293B;
         }
         /* Hide Streamlit chrome for clean public/LinkedIn demo */
         #MainMenu, footer, [data-testid="stToolbar"] {
@@ -623,51 +630,212 @@ def widget(spec):
     return st.text_input(label, value=str(int(round(spec["value"]))), help=help_text, key=key)
 
 
-def _hero_house_html():
-    img_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "hero_house.jpg")
-    if os.path.exists(img_path):
-        with open(img_path, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("ascii")
-        return f'<img class="hero-icon-img" src="data:image/jpeg;base64,{b64}" alt="Illuminated Ames home"/>'
-    return ""
-
-
-st.markdown(
-    f"""
-    <div class="hero-card notranslate" translate="no">
-        <div class="hero-layout">
-            <div class="hero-copy">
-                <h1>AmesValue — House Price Prediction</h1>
-                <p class="hero-sub">Supervised Gradient Boosting valuation trained on Ames, Iowa residential sales.
-                Enter known property attributes below; unspecified fields use dataset medians and modes.</p>
-                <div class="spec-grid">
-                    <div class="spec-cell">
-                        <div class="spec-k">Dataset</div>
-                        <div class="spec-v">Ames Housing, 1,460 sales</div>
-                    </div>
-                    <div class="spec-cell">
-                        <div class="spec-k">Model</div>
-                        <div class="spec-v">Gradient Boosting, 400 trees, depth 3</div>
-                    </div>
-                    <div class="spec-cell">
-                        <div class="spec-k">5-fold CV MAE</div>
-                        <div class="spec-v">${M.REPORT['cv_mae_after']:,} ({len(M.FEATURES)} features, {len(M.FORM)} on form)</div>
-                    </div>
-                    <div class="spec-cell">
-                        <div class="spec-k">Holdout R²</div>
-                        <div class="spec-v">{M.REPORT['test_r2']:.2f} (MAE ${M.REPORT['test_mae']:,})</div>
-                    </div>
-                </div>
-            </div>
-            <div class="hero-showcase">
-                <div class="hero-icon-box">{_hero_house_html()}</div>
-                <div class="hero-caption">Ames, Iowa · 1,460 sales</div>
-            </div>
-        </div>
+LUMEN_HERO_HTML = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{{
+  --u:min(calc(100vw/1400),calc(100vh/520));
+  --k:1;--k2:1;--dip:0;
+  --ink:color-mix(in srgb,#14202f calc((1 - var(--k))*100%),#fff);
+  --nav:color-mix(in srgb,#1b2736 calc((1 - var(--k))*100%),#eef1f6);
+  --soft:color-mix(in srgb,#1b2736 calc((1 - var(--k))*100%),#dfe5ee);
+}}
+*{{box-sizing:border-box;margin:0;padding:0}}
+html,body{{height:100%;background:#0b1426}}
+body{{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}}
+button{{font:inherit;color:inherit;background:none;border:0;cursor:pointer}}
+.hero{{position:relative;height:100vh;min-height:440px;overflow:hidden;isolation:isolate;background:#0b1426}}
+.layer,.layer img{{position:absolute;inset:0;width:100%;height:100%}}
+.layer img{{display:block;object-fit:cover;object-position:50% 62%}}
+.sky img{{filter:blur(calc(7*var(--u)));transform:scale(1.05)}}
+#skyN{{opacity:var(--k)}}
+.home{{will-change:transform;transform:translate3d(0,var(--sink,0px),0)}}
+.home .set{{position:absolute;inset:0;visibility:hidden}}
+.home .set.is-on{{visibility:visible}}
+.ground{{-webkit-mask-image:linear-gradient(transparent 54%,#000 64%);mask-image:linear-gradient(transparent 54%,#000 64%)}}
+.tilt{{position:absolute;inset:0;pointer-events:none;-webkit-backdrop-filter:blur(calc(9*var(--u)));backdrop-filter:blur(calc(9*var(--u)));-webkit-mask-image:linear-gradient(transparent 70%,#000 92%);mask-image:linear-gradient(transparent 70%,#000 92%)}}
+#fog{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.ui{{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;pointer-events:none}}
+.ui button{{pointer-events:auto}}
+.bar{{width:100%;display:flex;align-items:center;justify-content:space-between;padding:calc(18*var(--u)) calc(32*var(--u)) 0;color:var(--nav)}}
+.logo{{display:flex;align-items:center;gap:calc(9*var(--u));font-size:calc(22*var(--u));font-weight:500;letter-spacing:-.025em;color:var(--ink)}}
+.logo svg{{width:calc(32*var(--u));height:calc(32*var(--u));flex:none}}
+.stats{{display:flex;gap:calc(24*var(--u));font-size:calc(14*var(--u));font-weight:500;opacity:calc(1 - var(--dip)*.82)}}
+.pill-tag{{display:inline-flex;align-items:center;height:calc(36*var(--u));padding:0 calc(18*var(--u));border-radius:99px;font-size:calc(13.5*var(--u));font-weight:500;
+  background:color-mix(in srgb,#0d1117 calc((1 - var(--k))*100%),#fff);color:color-mix(in srgb,#fff calc((1 - var(--k))*100%),#0d1117);opacity:calc(1 - var(--dip)*.62)}}
+h1{{margin-top:calc(24*var(--u));text-align:center;font-size:calc(52*var(--u));line-height:1.09;font-weight:500;letter-spacing:-.022em;color:var(--ink)}}
+h1 span{{display:block}}
+h1 .l1,h1 .y{{opacity:calc(1 - var(--dip)*.8)}}
+h1 i{{font-style:normal;color:color-mix(in srgb,#14202f calc((1 - var(--k2))*42%),color-mix(in srgb,#fff calc(var(--k2)*100%),#7c8794))}}
+h1 .y{{display:inline}}
+.dock{{margin-top:auto;padding-bottom:calc(24*var(--u));display:flex;flex-direction:column;align-items:center}}
+.toggle{{position:relative;display:grid;grid-template-columns:1fr 1fr;width:calc(460*var(--u));height:calc(74*var(--u));padding:calc(2*var(--u));border-radius:calc(14*var(--u));overflow:hidden;
+  background:rgba(120,132,140,.34);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(calc(14*var(--u)));backdrop-filter:blur(calc(14*var(--u)))}}
+.toggle button{{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2*var(--u));border-radius:calc(12*var(--u));color:#fff;overflow:hidden}}
+.toggle button:before{{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,#f7f8dc,#e2ee9f 90%);box-shadow:inset 0 0 calc(16*var(--u)) rgba(255,255,255,.65);opacity:var(--on)}}
+.toggle b,.toggle small{{position:relative;color:color-mix(in srgb,#1c2316 calc(var(--on)*100%),#fff)}}
+.toggle b{{font-size:calc(19*var(--u));font-weight:500;letter-spacing:-.012em}}
+.toggle small{{font-size:calc(13*var(--u));opacity:.78}}
+.toggle button:focus-visible{{outline:2px solid #fff;outline-offset:-4px}}
+#bm{{--on:calc(1 - var(--k))}}#bn{{--on:var(--k)}}
+.cap{{margin-top:calc(14*var(--u));text-align:center;font-size:calc(14.5*var(--u));line-height:1.35;color:var(--soft);padding:0 16px}}
+@media (max-width:820px){{
+  :root{{--u:1px}}
+  .bar{{padding:14px 16px 0}}
+  .logo{{font-size:19px}}.logo svg{{width:28px;height:28px}}
+  .stats{{display:none}}
+  .pill-tag{{height:34px;padding:0 14px;font-size:12.5px}}
+  h1{{margin-top:24px;padding:0 16px;font-size:clamp(30px,8.5vw,44px)}}
+  .layer img,.home .cut{{object-position:72% 62%!important}}
+  .dock{{width:100%;padding:0 16px 18px}}
+  .toggle{{width:100%;max-width:400px;height:66px}}
+  .toggle b{{font-size:17px}}.toggle small{{font-size:12px}}
+  .cap{{font-size:13px;max-width:360px}}
+  .cap br{{display:none}}
+}}
+</style>
+</head>
+<body>
+<main class="hero">
+  <div class="layer sky">
+    <img id="skyM" alt="" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040343_a73684b4-3f71-4613-a843-c8be80fb1211.png&amp;w=1600&amp;q=80">
+    <img id="skyN" alt="" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040308_f31964ab-ed8e-4ea4-90eb-3226c0859936.png&amp;w=1600&amp;q=80">
+  </div>
+  <div class="layer home">
+    <div class="set" id="setM">
+      <div class="layer ground"><img alt="" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040259_1be34093-835e-4de4-b3a8-f875e6a74591.png&amp;w=2560&amp;q=85"></div>
+      <img class="cut" alt="Ames residential home in soft morning light" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040416_e3b05fa4-cc80-4a43-afde-8a0a053933e9.png&amp;w=2560&amp;q=85" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%">
     </div>
-    """,
-    unsafe_allow_html=True,
-)
+    <div class="set is-on" id="setN">
+      <div class="layer ground"><img alt="" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040211_c8fd4865-285e-4c1f-8a37-4bfe0771357b.png&amp;w=2560&amp;q=85"></div>
+      <img class="cut" alt="Ames residential home at dusk with warm amber windows" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261102_040415_2ab95096-8c39-449f-b36c-17c2813815a4.png&amp;w=2560&amp;q=85" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%">
+    </div>
+  </div>
+  <div class="tilt"></div>
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div class="ui">
+    <header class="bar">
+      <div class="logo">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="color-mix(in srgb,#6d8f2a calc((1 - var(--k))*100%),#d8ee8e)"><circle cx="20" cy="20" r="0"/><path id="ray" d="M18.3 3.5h3.4l.9 8.4h-5.2Z"/><use href="#ray" transform="rotate(30 20 20)"/><use href="#ray" transform="rotate(60 20 20)"/><use href="#ray" transform="rotate(90 20 20)"/><use href="#ray" transform="rotate(120 20 20)"/><use href="#ray" transform="rotate(150 20 20)"/><use href="#ray" transform="rotate(180 20 20)"/><use href="#ray" transform="rotate(210 20 20)"/><use href="#ray" transform="rotate(240 20 20)"/><use href="#ray" transform="rotate(270 20 20)"/><use href="#ray" transform="rotate(300 20 20)"/><use href="#ray" transform="rotate(330 20 20)"/></g></svg>
+        AmesValue
+      </div>
+      <div class="stats">
+        <span>Ames Housing · 1,460 sales</span>
+        <span>Gradient Boosting · 400 trees</span>
+        <span>Holdout R² {M.REPORT['test_r2']:.2f}</span>
+      </div>
+      <div class="pill-tag">CV MAE ${M.REPORT['cv_mae_after']:,}</div>
+    </header>
+    <h1><span class="l1">AmesValue</span><span><i>House Price</i> <span class="y">Prediction</span></span></h1>
+    <div class="dock">
+      <div class="toggle" role="group" aria-label="Time of day">
+        <button id="bm" aria-pressed="false"><b>Morning</b><small>1,460 Ames Sales</small></button>
+        <button id="bn" aria-pressed="true"><b>Night</b><small>{len(M.FEATURES)} Model Features</small></button>
+      </div>
+      <p class="cap">Gradient Boosting on {len(M.FEATURES)} residential features with log-target scaling.<br>Holdout MAE ${M.REPORT['test_mae']:,} · Enter property details below for an instant estimate.</p>
+    </div>
+  </div>
+</main>
+<script>
+const root=document.documentElement.style,$=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SINK=240,RISE=820,DEPTH=.27;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const smooth=(a,b,x)=>{{x=clamp((x-a)/(b-a));return x*x*(3-2*x)}};
+let night=1,target=1,from=1,start=-1e9,queued=null,swapped=true,k=1;
+
+const cv=$('fog'),gl=cv.getContext('webgl2',{{alpha:true,premultipliedAlpha:true,antialias:false}});
+let U={{}};
+if(gl){{
+  const vs=`#version 300 es
+  void main(){{vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}}`;
+  const fs=`#version 300 es
+  precision highp float;
+  uniform vec2 R;uniform float T,S,K;out vec4 O;
+  float h(vec2 p){{p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}}
+  float n(vec2 p){{vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}}
+  float fbm(vec2 p){{float a=.5,s=0.;mat2 m=mat2(1.6,1.2,-1.2,1.6);p=mat2(.8,.6,-.6,.8)*p+5.3;for(int i=0;i<5;i++){{s+=a*n(p);p=m*p;a*=.5;}}return s;}}
+  void main(){{
+    vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;
+    float asp=R.x/R.y;vec2 p=vec2(uv.x*asp,uv.y);
+    float t=T*.05;
+    vec2 w=vec2(fbm(p*1.3+vec2(t,-t*.6)),fbm(p*1.3+vec2(-t*.8,t)+7.));
+    float d=fbm(p*1.9+w*1.7+vec2(t*1.6,-t*1.1+S*.5));
+    float e=fbm(p*.9-w+vec2(-t,t*.5)+3.);
+    float low=smooth2(.70,1.04,uv.y+(d-.5)*.34);
+    float side=smooth2(.2,.0,uv.x+(e-.5)*.28)+smooth2(.8,1.,uv.x+(e-.5)*.28);
+    side*=smooth2(.25,.6,uv.y)*.2;
+    float wisps=smooth2(.5,.78,d)*smooth2(.22,.5,uv.y)*smooth2(.86,.6,uv.y)*.18;
+    float rest=clamp(low+side+wisps,0.,1.);
+    float front=1.02-S*.68;
+    float rise=smooth2(front-.02,front+.26,uv.y+(d-.5)*.5);
+    float haze=S*(.3+.46*d);
+    float a=clamp(max(rest,max(rise*.97,haze)),0.,1.);
+    vec3 dayA=vec3(.97,.93,.84),dayB=vec3(.79,.78,.71);
+    vec3 nitA=vec3(.40,.45,.57),nitB=vec3(.15,.19,.29);
+    vec3 c=mix(mix(dayB,dayA,d*1.15),mix(nitB,nitA,d*1.1),K);
+    float porch=exp(-dot((uv-vec2(.72,.74))*vec2(1.7,2.6),(uv-vec2(.72,.74))*vec2(1.7,2.6))*3.2);
+    c=mix(c,vec3(.86,.55,.27),K*porch*.42*(1.-S));
+    O=vec4(c*a,a);
+  }}`.replace(/smooth2/g,'smoothstep');
+  const sh=(t,s)=>{{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);gl.useProgram(pr);
+  for(const u of['R','T','S','K'])U[u]=gl.getUniformLocation(pr,u);
+}}
+function size(){{
+  if(!gl)return;
+  const w=Math.round(Math.min(innerWidth,960)),h=Math.round(w*innerHeight/innerWidth);
+  if(cv.width!==w||cv.height!==h){{cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}}
+}}
+addEventListener('resize',size);size();
+
+function show(n){{
+  $('setM').classList.toggle('is-on',!n);$('setN').classList.toggle('is-on',!!n);
+}}
+function pick(n){{
+  if(n===target&&queued===null)return;
+  $('bm').setAttribute('aria-pressed',!n);$('bn').setAttribute('aria-pressed',!!n);
+  if(calm){{target=night=n;k=n;show(n);return}}
+  if(animating)queued=n;else begin(n,clock);
+}}
+let animating=false,clock=0;
+function begin(n,now){{target=n;from=k;start=now;swapped=false;animating=true}}
+$('bm').onclick=()=>pick(0);$('bn').onclick=()=>pick(1);
+
+function frame(now){{
+  clock=now;
+  const d=now-start;let y=0,s=0,dip=0,k2=k;
+  if(animating){{
+    if(d<SINK){{const x=d/SINK;y=x*x*(3-2*x)*DEPTH}}
+    else{{
+      if(!swapped){{swapped=true;night=target;show(target)}}
+      const x=clamp((d-SINK)/RISE);y=Math.pow(1-x,3.4)*DEPTH;
+    }}
+    s=smooth(0,SINK*.92,d)*(1-smooth(SINK+70,SINK+RISE*.92,d));
+    dip=smooth(30,190,d)*(1-smooth(330,720,d));
+    k=from+(target-from)*smooth(120,520,d);
+    k2=from+(target-from)*smooth(340,760,d);
+    if(d>=SINK+RISE){{animating=false;k=k2=target;y=s=dip=0;if(queued!==null&&queued!==target){{const q=queued;queued=null;begin(q,now)}}else queued=null}}
+  }}
+  root.setProperty('--sink',(y*innerHeight).toFixed(1)+'px');
+  root.setProperty('--k',k.toFixed(3));root.setProperty('--k2',k2.toFixed(3));root.setProperty('--dip',dip.toFixed(3));
+  if(gl){{gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,now/1000);gl.uniform1f(U.S,s);gl.uniform1f(U.K,k);gl.drawArrays(gl.TRIANGLES,0,3)}}
+}}
+function loop(t){{frame(t);requestAnimationFrame(loop)}}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>"""
+
+components.html(LUMEN_HERO_HTML, height=470, scrolling=False)
 
 top_slot = st.container()
 
