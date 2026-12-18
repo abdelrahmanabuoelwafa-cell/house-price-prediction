@@ -7,6 +7,8 @@ Every figure shown on the page is read from model_logic.REPORT, so the screen
 and the printed report cannot disagree.
 """
 
+import base64
+import os
 import re
 
 import pandas as pd
@@ -63,17 +65,34 @@ st.markdown(
             gap: 1.25rem;
             margin-bottom: 0.85rem;
         }
+        @keyframes houseGlow {
+            0%, 100% {
+                box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 0 34px rgba(56, 189, 248, 0.22), 0 10px 24px rgba(9, 14, 26, 0.45);
+                border-color: rgba(253, 230, 138, 0.65);
+            }
+            50% {
+                box-shadow: 0 0 28px rgba(251, 191, 36, 0.62), 0 0 46px rgba(56, 189, 248, 0.34), 0 10px 24px rgba(9, 14, 26, 0.45);
+                border-color: rgba(253, 224, 71, 0.92);
+            }
+        }
         .hero-icon-box {
             flex: 0 0 auto;
-            width: 64px;
-            height: 64px;
+            width: 76px;
+            height: 76px;
             border-radius: 18px;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(56, 189, 248, 0.08));
-            border: 1px solid rgba(147, 197, 253, 0.42);
+            overflow: hidden;
+            background: #0F172A;
+            border: 2px solid rgba(253, 230, 138, 0.65);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 10px 24px rgba(9, 14, 26, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            animation: houseGlow 3.2s ease-in-out infinite;
+        }
+        .hero-icon-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .hero-eyebrow {
             display: inline-block;
@@ -514,32 +533,27 @@ def widget(spec):
     return st.text_input(label, value=str(int(round(spec["value"]))), help=help_text, key=key)
 
 
-HOUSE_SVG = """
-<svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="roofGrad" x1="4" y1="6" x2="36" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7DD3FC"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
-    </linearGradient>
-    <linearGradient id="bodyGrad" x1="8" y1="15" x2="32" y2="35" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
-      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.9"/>
-    </linearGradient>
-  </defs>
-  <path d="M28 9.5V13.5" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M4.5 18.5L20 5.5L35.5 18.5" stroke="url(#roofGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8.5 15.8V32.5C8.5 33.6046 9.39543 34.5 10.5 34.5H29.5C30.6046 34.5 31.5 33.6046 31.5 32.5V15.8" stroke="url(#bodyGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.5 34.5V24.5C16.5 23.3954 17.3954 22.5 18.5 22.5H21.5C22.6046 22.5 23.5 23.3954 23.5 24.5V34.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="12" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>
-  <rect x="23" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>
-</svg>
-"""
+def _hero_house_html():
+    img_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "hero_house.jpg")
+    if os.path.exists(img_path):
+        with open(img_path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("ascii")
+        return f'<img class="hero-icon-img" src="data:image/jpeg;base64,{b64}" alt="Illuminated Ames home"/>'
+    return (
+        '<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<path d="M4.5 18.5L20 5.5L35.5 18.5" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M8.5 15.8V32.5C8.5 33.6 9.4 34.5 10.5 34.5H29.5C30.6 34.5 31.5 33.6 31.5 32.5V15.8" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"/>'
+        '<rect x="12" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>'
+        '<rect x="23" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>'
+        '</svg>'
+    )
+
 
 st.markdown(
     f"""
     <div class="hero-card notranslate" translate="no">
         <div class="hero-top">
-            <div class="hero-icon-box">{HOUSE_SVG}</div>
+            <div class="hero-icon-box">{_hero_house_html()}</div>
             <div>
                 <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
                 <h1>AmesValue — House Price Prediction</h1>
