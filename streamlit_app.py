@@ -46,7 +46,9 @@ st.markdown(
         }
         /* Make the embedded WebGL2 hero iframe full-bleed rounded card */
         iframe[title="streamlit_components_v1.html_v1.html"],
+        iframe[title="st.iframe"],
         div[data-testid="stHtml"] iframe {
+            width: 100% !important;
             border-radius: 20px;
             box-shadow: 0 20px 44px rgba(11, 20, 38, 0.22);
             border: 1px solid #1E293B;
