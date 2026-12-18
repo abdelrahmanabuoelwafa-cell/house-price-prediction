@@ -21,6 +21,18 @@ VALID = ART["valid_categories"]
 RANGES = ART["ranges"]
 REF = ART["reference"]
 META = ART["meta"]
+
+# The figures the printed report and the slides quote. The app reads them from here
+# so a number on screen can never drift from the number in the documents.
+REPORT = {
+    "test_mae": 15751,        # held-out MAE, 292 Ames houses
+    "test_r2": 0.8884,
+    "cv_mae_before": 15529,
+    "cv_mae_after": 15428,
+    "baseline_mae": 59568,    # median baseline on the same 292 houses
+    "band_accuracy": 0.853,
+    "macro_f1": 0.843,
+}
 TOP_DRIVERS = ["total floor area", "overall quality", "bathroom count", "remodelling year",
                "condition rating", "lot area", "garage capacity", "living area", "house age",
                "fireplace quality", "year built", "finished basement area"]
@@ -85,6 +97,7 @@ MORE = [
 ]
 
 FORM = CORE + MORE
+CORE_COLS = {f["col"] for f in CORE}
 FORM_COLS = [f["col"] for f in FORM]
 ASKED = set(FORM_COLS) | {"TotalSF", "HouseAge", "TotalBath"}
 HELD = [c for c in FEATURES if c not in ASKED]
@@ -191,34 +204,76 @@ def peers(row, k=12):
     return float(prices.min()), float(np.median(prices)), float(prices.max())
 
 
+def price(values):
+    """The estimate for one set of form values, without the reporting around it."""
+    row, _held, _notes = build_row(values)
+    frame = pd.DataFrame([{c: row[c] for c in FEATURES}])
+    return float(MODEL.predict(frame)[0])
+
+
+def field_effects(values):
+    """How far the estimate moves when one field sweeps its whole allowed range.
+
+    Every other field stays at the values passed in, so the answer is the one a
+    visitor is really asking for: does touching this single field change anything?
+    """
+    values = list(values)
+    out = []
+    for i, spec in enumerate(FORM):
+        col = spec["col"]
+        if spec["widget"] == "cat":
+            candidates = VALID.get(col, [])
+        else:
+            lo, hi = RANGES.get(col, [None, None])
+            if lo is None:
+                continue
+            candidates = sorted({float(lo), (lo + hi) / 2.0, float(hi), float(spec["value"])})
+        prices = []
+        for candidate in candidates:
+            trial = list(values)
+            trial[i] = candidate
+            try:
+                prices.append(price(trial))
+            except Exception:
+                continue
+        if not prices:
+            continue
+        out.append({"col": col, "label": spec["label"],
+                    "section": "core" if col in CORE_COLS else "more",
+                    "effect": max(prices) - min(prices),
+                    "low": min(prices), "high": max(prices), "n_tried": len(prices)})
+    out.sort(key=lambda d: d["effect"], reverse=True)
+    return out
+
+
 def estimate(*values):
     try:
         row, held, notes = build_row(values)
-        frame = pd.DataFrame([{c: row[c] for c in FEATURES}])
-        price = float(MODEL.predict(frame)[0])
+        value = price(values)
     except Exception as exc:  # never show a stack trace to a visitor
         return (f"### Could not estimate\n\nThat input could not be read ({type(exc).__name__}). "
                 f"Check the numbers and try again.", "", "")
 
     living = float(row["GrLivArea"]) or 1.0
-    per_sqft = price / living
+    per_sqft = value / living
     lo, med, hi = peers(row)
 
-    if price < lo:
+    if value < lo:
         verdict = f"below every comparable sale in the data (lowest ${lo:,.0f})"
-    elif price > hi:
+    elif value > hi:
         verdict = f"above every comparable sale in the data (highest ${hi:,.0f})"
     else:
-        verdict = f"inside that range, {abs(price / med - 1) * 100:,.0f}% " + ("above" if price >= med else "below") + " the middle"
+        verdict = f"inside that range, {abs(value / med - 1) * 100:,.0f}% " + ("above" if value >= med else "below") + " the middle"
 
     headline = (
-        f"## ${price:,.0f}\n"
+        f"## ${value:,.0f}\n"
         f"about ${per_sqft:,.0f} per sq ft of living area\n\n"
         f"**Sanity check.** The 12 closest houses in the training data (living area, quality, total "
         f"floor area, age) sold for ${lo:,.0f} to ${hi:,.0f}, middle value ${med:,.0f}. "
         f"This estimate is {verdict}.\n\n"
-        f"*On houses it never saw, this model misses by about ${META['test_mae']:,.0f} on average "
-        f"({META['test_r2']:.2f} R²).*"
+        f"*On houses it never saw, this model misses by about ${REPORT['test_mae']:,.0f} on average "
+        f"(R² {REPORT['test_r2']:.2f}).*\n\n"
+        f"*A re-run of the notebook on a newer library version can move these by a few dollars.*"
     )
 
     if notes:
