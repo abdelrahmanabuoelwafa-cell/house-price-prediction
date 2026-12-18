@@ -404,12 +404,12 @@ st.markdown(
         <div class="hero-eyebrow">AI Mini Project 2 · Ames Housing Valuation</div>
         <h1>🏠 House Price Prediction</h1>
         <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
-        5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
+        notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
             <span class="badge">Gradient Boosting · 400 trees · depth 3</span>
             <span class="badge">{len(M.FEATURES)} features ({len(M.FORM)} on form)</span>
-            <span class="badge">Test R² {M.REPORT['test_r2']:.2f}</span>
-            <span class="badge">Test MAE ${M.REPORT['test_mae']:,}</span>
+            <span class="badge">Notebook test R² {M.REPORT['test_r2']:.2f}</span>
+            <span class="badge">Notebook test MAE ${M.REPORT['test_mae']:,}</span>
         </div>
     </div>
     """,
@@ -649,7 +649,7 @@ st.caption(
     "Living area is the above-grade area; the second-floor box splits it into floors. "
     "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
     "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently. "
-    f"Read as a price band on the same 292 held-out houses, the model is right "
+    f"In the notebook run, read as a price band on the same 292 held-out houses, the model is right "
     f"{M.REPORT['band_accuracy']:.1%} of the time (macro-F1 {M.REPORT['macro_f1']:.3f}); "
     "the confusion matrix is in the notebook."
 )
