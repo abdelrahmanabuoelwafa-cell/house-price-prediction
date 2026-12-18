@@ -5,6 +5,8 @@ same defaults, same output text, same prediction logic (see model_logic.py).
 """
 
 import re
+
+import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -308,34 +310,103 @@ except Exception:  # older Streamlit without st.iframe
     components.html(DIGITS_JS, height=0)
 
 
+@st.cache_data(show_spinner=False)
+def _default_effects(values):
+    """One sweep per field, cached: the numbers do not change between visitors."""
+    return M.field_effects(values)
+
+
+DEFAULT_VALUES = tuple(f["value"] for f in M.FORM)
+EFFECTS = _default_effects(DEFAULT_VALUES)
+EFFECT_BY_COL = {d["col"]: d["effect"] for d in EFFECTS}
+
+
+def _help_for(spec):
+    """The field's own help plus what the model actually does with it."""
+    base = spec.get("help", "")
+    effect = EFFECT_BY_COL.get(spec["col"])
+    if effect is None:
+        return base
+    if effect < 1:
+        tail = "At the default house this field moves the estimate by nothing at all."
+    elif effect < 1000:
+        tail = (f"At the default house this field moves the estimate by about ${effect:,.0f} over its "
+                f"whole range, which is inside the model's average error.")
+    else:
+        tail = f"At the default house this field moves the estimate by up to ${effect:,.0f}."
+    return (base + " " + tail).strip()
+
+
+def _show(v):
+    if isinstance(v, str):
+        return v
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return f"{f:,.0f}" if abs(f - round(f)) < 1e-9 else f"{f:,.2f}"
+
+
+def change_note(previous, current, old_price, new_price):
+    """One line that says what the last edit did, in dollars."""
+    moved = [(M.FORM_COLS[i], previous[i], current[i]) for i in range(len(current))
+             if str(previous[i]) != str(current[i])]
+    if not moved:
+        return ""
+    delta = new_price - old_price
+    if len(moved) == 1:
+        col, old, new = moved[0]
+        label = M.LABEL[col]
+        if not str(new).strip():
+            return (f"**{label}** was left empty, so the dataset's typical value "
+                    f"({_show(M.DEFAULTS[col])}) was used. The estimate is ${new_price:,.0f}.")
+        if abs(delta) < 1:
+            return (f"**{label}** {_show(old)} to {_show(new)}: **no change**. No tree in this model "
+                    f"splits on that value for a house like this, so the estimate stays at "
+                    f"${new_price:,.0f}.")
+        return (f"**{label}** {_show(old)} to {_show(new)}: the estimate moved "
+                f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**.")
+    names = ", ".join(M.LABEL[c] for c, _, _ in moved[:4])
+    if len(moved) > 4:
+        names += f" and {len(moved) - 4} more"
+    if abs(delta) < 1:
+        return f"**{len(moved)} fields changed** ({names}): **no change** to the estimate."
+    return (f"**{len(moved)} fields changed** ({names}): the estimate moved "
+            f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**.")
+
+
 def widget(spec):
     col = spec["col"]
     key = f"field_{col}"
+    help_text = _help_for(spec)
+    label = spec["label"]
+    if EFFECT_BY_COL.get(col, 1) < 1:
+        label += " (no effect on the estimate)"
     if spec["widget"] == "cat":
         if col == "Neighborhood":
-            return st.text_input(spec["label"], value=spec["value"], help=spec.get("help", ""), key=key)
+            return st.text_input(label, value=spec["value"], help=help_text, key=key)
         options = M.VALID[col]
         index = options.index(spec["value"]) if spec["value"] in options else 0
-        return st.selectbox(spec["label"], options=options, index=index, help=spec.get("help", ""), key=key)
+        return st.selectbox(label, options=options, index=index, help=help_text, key=key)
     if spec["widget"] == "slider":
         options = list(range(spec["lo"], spec["hi"] + 1, spec["step"]))
         index = options.index(spec["value"]) if spec["value"] in options else 0
-        return st.selectbox(spec["label"], options=options, index=index, key=key)
-    return st.text_input(spec["label"], value=str(int(round(spec["value"]))), key=key)
+        return st.selectbox(label, options=options, index=index, help=help_text, key=key)
+    return st.text_input(label, value=str(int(round(spec["value"]))), help=help_text, key=key)
 
 
 st.markdown(
-    """
+    f"""
     <div class="hero-card notranslate" translate="no">
         <div class="hero-eyebrow">AI Mini Project 2 · Ames Housing Valuation</div>
         <h1>🏠 House Price Prediction</h1>
-        <p>Ames Housing, 1,460 sales. Gradient Boosting on 82 features, log target,
-        5-fold cross-validated MAE about $15,400. Fill in what you know and leave the rest at defaults.</p>
+        <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
+        5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
-            <span class="badge">Gradient Boosting · 400 trees</span>
-            <span class="badge">82 features (44 on form)</span>
-            <span class="badge">Test R² 0.89</span>
-            <span class="badge">Test MAE $15,751</span>
+            <span class="badge">Gradient Boosting · 400 trees · depth 3</span>
+            <span class="badge">{len(M.FEATURES)} features ({len(M.FORM)} on form)</span>
+            <span class="badge">Test R² {M.REPORT['test_r2']:.2f}</span>
+            <span class="badge">Test MAE ${M.REPORT['test_mae']:,}</span>
         </div>
     </div>
     """,
@@ -406,12 +477,27 @@ with left:
                     values_by_col[spec["col"]] = widget(spec)
 
     with st.expander("More detail (optional — 30 additional fields)", expanded=False):
+        st.caption("Every field in this section reaches the model. How far each one moves the "
+                   "estimate is in the table at the bottom of the page.")
         for spec in M.MORE:
             values_by_col[spec["col"]] = widget(spec)
 
     st.button("Estimate the price", type="primary", use_container_width=True)
 
 values = [values_by_col[spec["col"]] for spec in M.FORM]
+
+previous_values = st.session_state.get("previous_values")
+try:
+    current_price = M.price(values)
+except Exception:
+    current_price = None
+note = ""
+if previous_values and len(previous_values) == len(values) and current_price is not None:
+    try:
+        note = change_note(previous_values, values, M.price(previous_values), current_price)
+    except Exception:
+        note = ""
+st.session_state["previous_values"] = list(values)
 
 with right:
     st.subheader("Estimated valuation")
@@ -484,6 +570,10 @@ with right:
             unsafe_allow_html=True,
         )
 
+        if note:
+            # a pair of $ signs would otherwise be read as a maths formula
+            st.markdown(note.replace("$", "\\$"))
+
         # Comparable range numbers were parsed above for the pill and the cards
         if comp_match:
             lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
@@ -537,11 +627,37 @@ with right:
     with st.expander("Every field that was left at its default", expanded=False):
         st.markdown(assumed)
 
+    with st.expander("How much each field moves the estimate", expanded=False):
+        st.markdown(
+            "One field at a time, everything else at its default. The top rows are the levers this "
+            "model actually uses; a field at the bottom is one it has learned to ignore, so "
+            "changing it will leave the price where it is."
+        )
+        table = pd.DataFrame([
+            {"Section": "main" if d["section"] == "core" else "more detail",
+             "Field": d["label"],
+             "Moves the estimate by": d["effect"],
+             "Lowest estimate": d["low"],
+             "Highest estimate": d["high"]}
+            for d in EFFECTS
+        ])
+        st.dataframe(
+            table, hide_index=True, use_container_width=True,
+            column_config={
+                "Moves the estimate by": st.column_config.NumberColumn(format="$%.0f"),
+                "Lowest estimate": st.column_config.NumberColumn(format="$%.0f"),
+                "Highest estimate": st.column_config.NumberColumn(format="$%.0f"),
+            },
+        )
+
 st.divider()
 st.caption(
     "Living area is the above-grade area; the second-floor box splits it into floors. "
     "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
-    "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently."
+    "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently. "
+    f"Read as a price band on the same 292 held-out houses, the model is right "
+    f"{M.REPORT['band_accuracy']:.1%} of the time (macro-F1 {M.REPORT['macro_f1']:.3f}); "
+    "the confusion matrix is in the notebook."
 )
 chips = " ".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
 st.markdown(
