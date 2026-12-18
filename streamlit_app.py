@@ -671,10 +671,12 @@ button{{font:inherit;color:inherit;background:none;border:0;cursor:pointer}}
 .stats{{display:flex;gap:calc(24*var(--u));font-size:calc(14*var(--u));font-weight:500;opacity:calc(1 - var(--dip)*.82)}}
 .pill-tag{{display:inline-flex;align-items:center;height:calc(36*var(--u));padding:0 calc(18*var(--u));border-radius:99px;font-size:calc(13.5*var(--u));font-weight:500;
   background:color-mix(in srgb,#0d1117 calc((1 - var(--k))*100%),#fff);color:color-mix(in srgb,#fff calc((1 - var(--k))*100%),#0d1117);opacity:calc(1 - var(--dip)*.62)}}
-h1{{margin-top:calc(24*var(--u));text-align:center;font-size:calc(52*var(--u));line-height:1.09;font-weight:500;letter-spacing:-.022em;color:var(--ink)}}
+h1{{margin-top:calc(10*var(--u));text-align:center;font-size:calc(44*var(--u));line-height:1.08;font-weight:600;letter-spacing:-.022em;color:#ffffff;
+  text-shadow:0 2px 14px rgba(11,20,38,.78),0 0 18px color-mix(in srgb,#22d3ee calc(var(--k)*100%),#38bdf8),0 0 38px color-mix(in srgb,#3b82f6 calc(var(--k)*100%),#0284c7)}}
 h1 span{{display:block}}
 h1 .l1,h1 .y{{opacity:calc(1 - var(--dip)*.8)}}
-h1 i{{font-style:normal;color:color-mix(in srgb,#14202f calc((1 - var(--k2))*42%),color-mix(in srgb,#fff calc(var(--k2)*100%),#7c8794))}}
+h1 i{{font-style:normal;color:color-mix(in srgb,#bae6fd calc((1 - var(--k2))*100%),#7dd3fc);
+  text-shadow:0 2px 14px rgba(11,20,38,.82),0 0 16px rgba(56,189,248,.9),0 0 34px rgba(14,165,233,.7)}}
 h1 .y{{display:inline}}
 .dock{{margin-top:auto;padding-bottom:calc(24*var(--u));display:flex;flex-direction:column;align-items:center}}
 .toggle{{position:relative;display:grid;grid-template-columns:1fr 1fr;width:calc(460*var(--u));height:calc(74*var(--u));padding:calc(2*var(--u));border-radius:calc(14*var(--u));overflow:hidden;
