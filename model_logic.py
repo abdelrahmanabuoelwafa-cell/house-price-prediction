@@ -32,6 +32,10 @@ REPORT = {
     "baseline_mae": 59568,    # median baseline on the same 292 houses
     "band_accuracy": 0.853,
     "macro_f1": 0.843,
+    # What the saved model file itself records for its own held-out rows, read from the
+    # file so the page quotes the artefact and not a remembered number.
+    "artifact_test_mae": round(float(META["test_mae"])),
+    "artifact_test_r2": float(META["test_r2"]),
 }
 TOP_DRIVERS = ["total floor area", "overall quality", "bathroom count", "remodelling year",
                "condition rating", "lot area", "garage capacity", "living area", "house age",
@@ -271,9 +275,11 @@ def estimate(*values):
         f"**Sanity check.** The 12 closest houses in the training data (living area, quality, total "
         f"floor area, age) sold for ${lo:,.0f} to ${hi:,.0f}, middle value ${med:,.0f}. "
         f"This estimate is {verdict}.\n\n"
-        f"*On houses it never saw, this model misses by about ${REPORT['test_mae']:,.0f} on average "
-        f"(R² {REPORT['test_r2']:.2f}).*\n\n"
-        f"*A re-run of the notebook on a newer library version can move these by a few dollars.*"
+        f"*The notebook in the report scored ${REPORT['test_mae']:,.0f} MAE "
+        f"(R² {REPORT['test_r2']:.2f}) on its 292 held-out houses.*\n\n"
+        f"*This page runs the saved model file from that project; the file records "
+        f"${REPORT['artifact_test_mae']:,.0f} MAE (R² {REPORT['artifact_test_r2']:.2f}) "
+        f"on the held-out houses of its own build.*"
     )
 
     if notes:
