@@ -1,7 +1,10 @@
 """House Price Prediction - Ames Housing (AI Mini Project 2, notebook v8).
 
 Streamlit port of the tested Gradio app. Same model file, same 44 form fields,
-same defaults, same output text, same prediction logic (see model_logic.py).
+same defaults, same prediction logic (see model_logic.py).
+
+Every figure shown on the page is read from model_logic.REPORT, so the screen
+and the printed report cannot disagree.
 """
 
 import re
