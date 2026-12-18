@@ -49,50 +49,86 @@ st.markdown(
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(circle at 92% 14%, rgba(56, 189, 248, 0.28) 0%, transparent 40%),
-                radial-gradient(circle at 8% 88%, rgba(245, 158, 11, 0.16) 0%, transparent 42%),
-                linear-gradient(135deg, #090E1A 0%, #132247 50%, #0F4C81 100%);
+                radial-gradient(circle at 86% 24%, rgba(251, 191, 36, 0.20) 0%, transparent 38%),
+                radial-gradient(circle at 75% 75%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+                linear-gradient(135deg, #070B16 0%, #101D3D 52%, #0F4C81 100%);
             color: #F8FAFC;
-            padding: 2.1rem 2.4rem;
+            padding: 2rem 2.3rem;
             border-radius: 24px;
             margin-bottom: 1.75rem;
             border: 1px solid rgba(148, 163, 184, 0.24);
-            box-shadow: 0 22px 48px rgba(9, 14, 26, 0.2);
+            box-shadow: 0 24px 52px rgba(7, 11, 22, 0.24);
         }
-        .hero-top {
+        .hero-layout {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
-            margin-bottom: 0.85rem;
+            justify-content: space-between;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        .hero-copy {
+            flex: 1 1 480px;
+        }
+        .hero-showcase {
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
         }
         @keyframes houseGlow {
             0%, 100% {
-                box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 0 34px rgba(56, 189, 248, 0.22), 0 10px 24px rgba(9, 14, 26, 0.45);
-                border-color: rgba(253, 230, 138, 0.65);
+                box-shadow: 0 0 24px rgba(251, 191, 36, 0.38), 0 0 48px rgba(56, 189, 248, 0.22), 0 14px 32px rgba(7, 11, 22, 0.55);
+                border-color: rgba(253, 230, 138, 0.68);
+                transform: translateY(0px);
             }
             50% {
-                box-shadow: 0 0 28px rgba(251, 191, 36, 0.62), 0 0 46px rgba(56, 189, 248, 0.34), 0 10px 24px rgba(9, 14, 26, 0.45);
-                border-color: rgba(253, 224, 71, 0.92);
+                box-shadow: 0 0 38px rgba(251, 191, 36, 0.68), 0 0 64px rgba(56, 189, 248, 0.38), 0 18px 38px rgba(7, 11, 22, 0.62);
+                border-color: rgba(253, 224, 71, 0.95);
+                transform: translateY(-2px);
             }
         }
         .hero-icon-box {
-            flex: 0 0 auto;
-            width: 76px;
-            height: 76px;
-            border-radius: 18px;
+            width: 184px;
+            height: 184px;
+            border-radius: 22px;
             overflow: hidden;
             background: #0F172A;
-            border: 2px solid rgba(253, 230, 138, 0.65);
+            border: 2.5px solid rgba(253, 230, 138, 0.72);
             display: flex;
             align-items: center;
             justify-content: center;
-            animation: houseGlow 3.2s ease-in-out infinite;
+            animation: houseGlow 3.4s ease-in-out infinite;
         }
         .hero-icon-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
+        }
+        .hero-caption {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #E2E8F0;
+            background: rgba(15, 23, 42, 0.62);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            padding: 0.22rem 0.75rem;
+            border-radius: 999px;
+            letter-spacing: 0.03em;
+        }
+        @media (max-width: 760px) {
+            .hero-layout {
+                flex-direction: column-reverse;
+                align-items: flex-start;
+                gap: 1.25rem;
+            }
+            .hero-showcase {
+                width: 100%;
+            }
+            .hero-icon-box {
+                width: 148px;
+                height: 148px;
+            }
         }
         .hero-eyebrow {
             display: inline-block;
@@ -552,20 +588,23 @@ def _hero_house_html():
 st.markdown(
     f"""
     <div class="hero-card notranslate" translate="no">
-        <div class="hero-top">
-            <div class="hero-icon-box">{_hero_house_html()}</div>
-            <div>
+        <div class="hero-layout">
+            <div class="hero-copy">
                 <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
                 <h1>AmesValue — House Price Prediction</h1>
+                <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
+                notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
+                <div class="badge-row">
+                    <span class="badge">Gradient Boosting · 400 trees · depth 3</span>
+                    <span class="badge">{len(M.FEATURES)} features ({len(M.FORM)} on form)</span>
+                    <span class="badge">Notebook test R² {M.REPORT['test_r2']:.2f}</span>
+                    <span class="badge">Notebook test MAE ${M.REPORT['test_mae']:,}</span>
+                </div>
             </div>
-        </div>
-        <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
-        notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
-        <div class="badge-row">
-            <span class="badge">Gradient Boosting · 400 trees · depth 3</span>
-            <span class="badge">{len(M.FEATURES)} features ({len(M.FORM)} on form)</span>
-            <span class="badge">Notebook test R² {M.REPORT['test_r2']:.2f}</span>
-            <span class="badge">Notebook test MAE ${M.REPORT['test_mae']:,}</span>
+            <div class="hero-showcase">
+                <div class="hero-icon-box">{_hero_house_html()}</div>
+                <div class="hero-caption">🏡 1,460 Verified Ames Sales</div>
+            </div>
         </div>
     </div>
     """,
@@ -733,72 +772,98 @@ with right:
             # a pair of $ signs would otherwise be read as a maths formula
             st.markdown(note.replace("$", "\\$"))
 
-        # Comparable range numbers were parsed above for the pill and the cards
-        if comp_match:
-            lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
-            lo_f = float(lo_s.replace(",", ""))
-            hi_f = float(hi_s.replace(",", ""))
-            span = max(hi_f - lo_f, 1.0)
-            pct = max(0.0, min(100.0, (price_num - lo_f) / span * 100.0))
+        # Track recent distinct valuations for side-by-side comparison
+        hist = st.session_state.setdefault("val_history", [])
+        entry = {
+            "Neighbourhood": nb or "Default",
+            "Sq Ft": f"{int(float(values_by_col.get('GrLivArea', 1500))):,}" if not bad_nums else "—",
+            "Quality": str(values_by_col.get("OverallQual", 6)),
+            "Estimate": price_str,
+            "Status": band_label or "—",
+        }
+        if not hist or hist[0] != entry:
+            hist.insert(0, entry)
+            del hist[4:]
 
+        tab_peers, tab_defaults, tab_effects = st.tabs([
+            "📊 Comparable Peers",
+            "📋 Assumed Defaults",
+            "🎛️ Feature Sensitivity",
+        ])
+
+        with tab_peers:
+            # Comparable range numbers were parsed above for the pill and the cards
+            if comp_match:
+                lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
+                lo_f = float(lo_s.replace(",", ""))
+                hi_f = float(hi_s.replace(",", ""))
+                span = max(hi_f - lo_f, 1.0)
+                pct = max(0.0, min(100.0, (price_num - lo_f) / span * 100.0))
+
+                st.markdown(
+                    f"""
+                    <div class="kpi-grid notranslate" translate="no">
+                        <div class="kpi-card">
+                            <div class="kpi-title">12-Peer Low</div>
+                            <div class="kpi-num">${lo_s}</div>
+                        </div>
+                        <div class="kpi-card kpi-med">
+                            <div class="kpi-title">12-Peer Median</div>
+                            <div class="kpi-num">${med_s}</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title">12-Peer High</div>
+                            <div class="kpi-num">${hi_s}</div>
+                        </div>
+                    </div>
+                    <div class="range-card notranslate" translate="no">
+                        <div class="range-header">
+                            <span class="kpi-title">Where This Estimate Sits vs. 12 Closest Sales</span>
+                            <span class="kpi-title" style="color:#1D4ED8;">Blue dot = {price_str}</span>
+                        </div>
+                        <div class="range-track">
+                            <div class="range-fill" style="width: {pct:.1f}%;"></div>
+                            <div class="range-dot" style="left: {pct:.1f}%;"></div>
+                        </div>
+                        <div class="range-labels">
+                            <span>Low: ${lo_s}</span>
+                            <span>Median: ${med_s}</span>
+                            <span>High: ${hi_s}</span>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            if rest_md:
+                with st.container(border=True):
+                    # a pair of $ signs would otherwise be read as a maths formula
+                    st.markdown(rest_md.replace("$", "\\$"))
+
+            if len(hist) > 1:
+                with st.expander("Recent comparisons (this session)", expanded=True):
+                    st.dataframe(pd.DataFrame(hist), hide_index=True, use_container_width=True)
+
+        with tab_defaults:
+            st.markdown(assumed)
+
+        with tab_effects:
             st.markdown(
-                f"""
-                <div class="kpi-grid notranslate" translate="no">
-                    <div class="kpi-card">
-                        <div class="kpi-title">12-Peer Low</div>
-                        <div class="kpi-num">${lo_s}</div>
-                    </div>
-                    <div class="kpi-card kpi-med">
-                        <div class="kpi-title">12-Peer Median</div>
-                        <div class="kpi-num">${med_s}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">12-Peer High</div>
-                        <div class="kpi-num">${hi_s}</div>
-                    </div>
-                </div>
-                <div class="range-card notranslate" translate="no">
-                    <div class="range-header">
-                        <span class="kpi-title">Where This Estimate Sits vs. 12 Closest Sales</span>
-                        <span class="kpi-title" style="color:#1D4ED8;">Blue dot = {price_str}</span>
-                    </div>
-                    <div class="range-track">
-                        <div class="range-fill" style="width: {pct:.1f}%;"></div>
-                        <div class="range-dot" style="left: {pct:.1f}%;"></div>
-                    </div>
-                    <div class="range-labels">
-                        <span>Low: ${lo_s}</span>
-                        <span>Median: ${med_s}</span>
-                        <span>High: ${hi_s}</span>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+                "One field at a time, everything else at its default. The top rows are the levers this "
+                "model actually uses; a field at the bottom is one it has learned to ignore, so "
+                "changing it will leave the price where it is."
             )
-
-        if rest_md:
-            with st.container(border=True):
-                # a pair of $ signs would otherwise be read as a maths formula
-                st.markdown(rest_md.replace("$", "\\$"))
+            table = pd.DataFrame([
+                {"Section": "main" if d["section"] == "core" else "more detail",
+                 "Field": d["label"],
+                 "Moves the estimate by": f"${d['effect']:,.0f}"}
+                for d in EFFECTS
+            ])
+            st.dataframe(table, hide_index=True, use_container_width=True)
     else:
         st.markdown(headline)
-
-    with st.expander("Every field that was left at its default", expanded=False):
-        st.markdown(assumed)
-
-    with st.expander("How much each field moves the estimate", expanded=False):
-        st.markdown(
-            "One field at a time, everything else at its default. The top rows are the levers this "
-            "model actually uses; a field at the bottom is one it has learned to ignore, so "
-            "changing it will leave the price where it is."
-        )
-        table = pd.DataFrame([
-            {"Section": "main" if d["section"] == "core" else "more detail",
-             "Field": d["label"],
-             "Moves the estimate by": f"${d['effect']:,.0f}"}
-            for d in EFFECTS
-        ])
-        st.dataframe(table, hide_index=True, use_container_width=True)
+        with st.expander("Every field that was left at its default", expanded=False):
+            st.markdown(assumed)
 
 st.divider()
 st.caption(
