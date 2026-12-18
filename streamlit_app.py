@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 import model_logic as M
 
 st.set_page_config(
-    page_title="AmesValue · House Price Estimator",
+    page_title="AmesValue · House Price Prediction",
     page_icon="🏡",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -47,33 +47,33 @@ st.markdown(
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.26) 0%, transparent 40%),
-                radial-gradient(circle at 10% 85%, rgba(16, 185, 129, 0.16) 0%, transparent 42%),
-                linear-gradient(135deg, #090F24 0%, #162247 50%, #1E3A8A 100%);
+                radial-gradient(circle at 92% 14%, rgba(56, 189, 248, 0.28) 0%, transparent 40%),
+                radial-gradient(circle at 8% 88%, rgba(245, 158, 11, 0.16) 0%, transparent 42%),
+                linear-gradient(135deg, #090E1A 0%, #132247 50%, #0F4C81 100%);
             color: #F8FAFC;
-            padding: 2rem 2.3rem;
-            border-radius: 22px;
+            padding: 2.1rem 2.4rem;
+            border-radius: 24px;
             margin-bottom: 1.75rem;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            box-shadow: 0 20px 44px rgba(11, 19, 43, 0.18);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 22px 48px rgba(9, 14, 26, 0.2);
         }
         .hero-top {
             display: flex;
             align-items: center;
-            gap: 1.1rem;
-            margin-bottom: 0.75rem;
+            gap: 1.25rem;
+            margin-bottom: 0.85rem;
         }
         .hero-icon-box {
             flex: 0 0 auto;
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
-            border: 1px solid rgba(147, 197, 253, 0.35);
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(56, 189, 248, 0.08));
+            border: 1px solid rgba(147, 197, 253, 0.42);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            box-shadow: 0 10px 24px rgba(9, 14, 26, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
         }
         .hero-eyebrow {
             display: inline-block;
@@ -515,11 +515,23 @@ def widget(spec):
 
 
 HOUSE_SVG = """
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M4 14.5L16 4.5L28 14.5" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M7 12.5V25.5C7 26.3284 7.67157 27 8.5 27H23.5C24.3284 27 25 26.3284 25 25.5V12.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 27V19.5C13 18.6716 13.6716 18 14.5 18H17.5C18.3284 18 19 18.6716 19 19.5V27" stroke="#93C5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="13.5" y="10.5" width="5" height="4" rx="1" fill="#FDE68A"/>
+<svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="roofGrad" x1="4" y1="6" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="8" y1="15" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 9.5V13.5" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M4.5 18.5L20 5.5L35.5 18.5" stroke="url(#roofGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 15.8V32.5C8.5 33.6046 9.39543 34.5 10.5 34.5H29.5C30.6046 34.5 31.5 33.6046 31.5 32.5V15.8" stroke="url(#bodyGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 34.5V24.5C16.5 23.3954 17.3954 22.5 18.5 22.5H21.5C22.6046 22.5 23.5 23.3954 23.5 24.5V34.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>
+  <rect x="23" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>
 </svg>
 """
 
@@ -530,7 +542,7 @@ st.markdown(
             <div class="hero-icon-box">{HOUSE_SVG}</div>
             <div>
                 <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
-                <h1>AmesValue — House Price Estimator</h1>
+                <h1>AmesValue — House Price Prediction</h1>
             </div>
         </div>
         <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
