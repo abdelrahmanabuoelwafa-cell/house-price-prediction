@@ -17,7 +17,7 @@ import model_logic as M
 
 st.set_page_config(
     page_title="AmesValue · House Price Estimator",
-    page_icon="🏠",
+    page_icon="🏡",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -47,39 +47,57 @@ st.markdown(
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.22) 0%, transparent 42%),
-                radial-gradient(circle at 12% 85%, rgba(37, 99, 235, 0.28) 0%, transparent 45%),
-                linear-gradient(135deg, #0B132B 0%, #1C2541 52%, #1E3A8A 100%);
+                radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.26) 0%, transparent 40%),
+                radial-gradient(circle at 10% 85%, rgba(16, 185, 129, 0.16) 0%, transparent 42%),
+                linear-gradient(135deg, #090F24 0%, #162247 50%, #1E3A8A 100%);
             color: #F8FAFC;
-            padding: 1.9rem 2.2rem;
-            border-radius: 20px;
-            margin-bottom: 1.65rem;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            box-shadow: 0 18px 40px rgba(11, 19, 43, 0.16);
+            padding: 2rem 2.3rem;
+            border-radius: 22px;
+            margin-bottom: 1.75rem;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 20px 44px rgba(11, 19, 43, 0.18);
+        }
+        .hero-top {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        .hero-icon-box {
+            flex: 0 0 auto;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+            border: 1px solid rgba(147, 197, 253, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
         }
         .hero-eyebrow {
             display: inline-block;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.14em;
             text-transform: uppercase;
             color: #7DD3FC;
             background: rgba(125, 211, 252, 0.12);
-            border: 1px solid rgba(125, 211, 252, 0.25);
-            padding: 0.24rem 0.7rem;
+            border: 1px solid rgba(125, 211, 252, 0.28);
+            padding: 0.22rem 0.68rem;
             border-radius: 999px;
-            margin-bottom: 0.65rem;
+            margin-bottom: 0.35rem;
         }
         .hero-card h1 {
-            margin: 0 0 0.5rem 0;
-            font-size: 2.2rem;
+            margin: 0;
+            font-size: 2.15rem;
             font-weight: 800;
             color: #FFFFFF;
             letter-spacing: -0.03em;
-            line-height: 1.15;
+            line-height: 1.12;
         }
         .hero-card p {
-            margin: 0 0 1.15rem 0;
+            margin: 0 0 1.2rem 0;
             color: #CBD5E1;
             font-size: 0.98rem;
             line-height: 1.6;
@@ -292,24 +310,39 @@ st.markdown(
             border: 1px solid #E2E8F0;
         }
         div.stButton > button[kind="secondary"] {
-            border-radius: 10px;
+            border-radius: 11px;
             font-weight: 600;
             font-size: 0.82rem;
             border: 1px solid #CBD5E1;
             background-color: #FFFFFF;
             color: #0F172A;
+            transition: all 0.18s ease;
         }
         div.stButton > button[kind="secondary"]:hover {
             border-color: #2563EB;
             color: #1D4ED8;
             background-color: #EFF6FF;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
         }
         div.stButton > button[kind="primary"] {
             border-radius: 12px;
             font-weight: 700;
-            padding-top: 0.65rem;
-            padding-bottom: 0.65rem;
-            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+            padding-top: 0.7rem;
+            padding-bottom: 0.7rem;
+            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            border: none;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+            transition: all 0.18s ease;
+        }
+        div.stButton > button[kind="primary"]:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.36);
+        }
+        .driver-chip:hover {
+            border-color: #93C5FD;
+            background: #EFF6FF;
+            color: #1D4ED8;
         }
         input, select, textarea {
             direction: ltr !important;
@@ -481,11 +514,25 @@ def widget(spec):
     return st.text_input(label, value=str(int(round(spec["value"]))), help=help_text, key=key)
 
 
+HOUSE_SVG = """
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 14.5L16 4.5L28 14.5" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 12.5V25.5C7 26.3284 7.67157 27 8.5 27H23.5C24.3284 27 25 26.3284 25 25.5V12.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 27V19.5C13 18.6716 13.6716 18 14.5 18H17.5C18.3284 18 19 18.6716 19 19.5V27" stroke="#93C5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="13.5" y="10.5" width="5" height="4" rx="1" fill="#FDE68A"/>
+</svg>
+"""
+
 st.markdown(
     f"""
     <div class="hero-card notranslate" translate="no">
-        <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
-        <h1>🏠 AmesValue — House Price Estimator</h1>
+        <div class="hero-top">
+            <div class="hero-icon-box">{HOUSE_SVG}</div>
+            <div>
+                <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
+                <h1>AmesValue — House Price Estimator</h1>
+            </div>
+        </div>
         <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
         notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
         <div class="badge-row">
