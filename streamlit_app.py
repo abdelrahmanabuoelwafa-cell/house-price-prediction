@@ -1,4 +1,4 @@
-"""House Price Prediction - Ames Housing (AI Mini Project 2, notebook v8).
+"""AmesValue — House Price Prediction (Ames Housing).
 
 Streamlit port of the tested Gradio app. Same model file, same 44 form fields,
 same defaults, same prediction logic (see model_logic.py).
@@ -8,6 +8,7 @@ and the printed report cannot disagree.
 """
 
 import base64
+import html
 import os
 import re
 
@@ -28,23 +29,46 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap');
 
         html, body, [data-testid="stAppViewContainer"], .stApp {
             direction: ltr !important;
             unicode-bidi: embed;
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-variant-numeric: lining-nums tabular-nums;
-            background-color: #F4F6FA;
+            font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-variant-numeric: tabular-nums lining-nums;
+            background-color: #F4F6F9;
+            color: #111A17;
         }
         .block-container {
-            padding-top: 1.5rem;
-            padding-bottom: 2.75rem;
-            max-width: 1280px;
+            padding-top: 1.25rem;
+            padding-bottom: 2.5rem;
+            max-width: 1300px;
+        }
+        /* Hide Streamlit chrome for clean public/LinkedIn demo */
+        #MainMenu, footer, [data-testid="stToolbar"] {
+            visibility: hidden;
+            height: 0;
         }
         header[data-testid="stHeader"] {
             background: transparent;
+            height: 0.5rem;
         }
+        /* Accessible keyboard focus */
+        *:focus-visible {
+            outline: 2px solid #2563EB !important;
+            outline-offset: 2px !important;
+        }
+        /* Sticky right result column on desktop so price stays visible while scrolling form */
+        @media (min-width: 769px) {
+            div[data-testid="stHorizontalBlock"]:has(.sticky-sentinel) > div[data-testid="stColumn"]:nth-of-type(2) {
+                position: sticky;
+                top: 1rem;
+                align-self: flex-start;
+                max-height: calc(100vh - 2rem);
+                overflow-y: auto;
+            }
+        }
+        /* Hero: Technical 2x2 spec grid + large glowing architectural house */
         .hero-card {
             position: relative;
             overflow: hidden;
@@ -53,11 +77,11 @@ st.markdown(
                 radial-gradient(circle at 75% 75%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
                 linear-gradient(135deg, #070B16 0%, #101D3D 52%, #0F4C81 100%);
             color: #F8FAFC;
-            padding: 2rem 2.3rem;
-            border-radius: 24px;
-            margin-bottom: 1.75rem;
+            padding: 1.75rem 2rem;
+            border-radius: 20px;
+            margin-bottom: 1.5rem;
             border: 1px solid rgba(148, 163, 184, 0.24);
-            box-shadow: 0 24px 52px rgba(7, 11, 22, 0.24);
+            box-shadow: 0 20px 44px rgba(7, 11, 22, 0.22);
         }
         .hero-layout {
             display: flex;
@@ -67,31 +91,76 @@ st.markdown(
             flex-wrap: wrap;
         }
         .hero-copy {
-            flex: 1 1 480px;
+            flex: 1 1 520px;
+            min-width: 0;
+        }
+        .hero-card h1 {
+            margin: 0 0 0.4rem 0;
+            font-size: 2.1rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            letter-spacing: -0.025em;
+            line-height: 1.12;
+        }
+        .hero-sub {
+            margin: 0 0 1.1rem 0;
+            color: #CBD5E1;
+            font-size: 0.94rem;
+            line-height: 1.55;
+            max-width: 680px;
+        }
+        /* 2x2 hairline technical title block */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.45);
+            overflow: hidden;
+        }
+        .spec-cell {
+            padding: 0.65rem 0.9rem;
+            border-right: 1px solid rgba(148, 163, 184, 0.22);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+        }
+        .spec-cell:nth-child(2n) { border-right: none; }
+        .spec-cell:nth-child(n+3) { border-bottom: none; }
+        .spec-k {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: #93C5FD;
+            margin-bottom: 0.15rem;
+        }
+        .spec-v {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #FFFFFF;
+            font-variant-numeric: tabular-nums lining-nums;
         }
         .hero-showcase {
             flex: 0 0 auto;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.55rem;
+            gap: 0.5rem;
         }
         @keyframes houseGlow {
             0%, 100% {
                 box-shadow: 0 0 24px rgba(251, 191, 36, 0.38), 0 0 48px rgba(56, 189, 248, 0.22), 0 14px 32px rgba(7, 11, 22, 0.55);
                 border-color: rgba(253, 230, 138, 0.68);
-                transform: translateY(0px);
             }
             50% {
-                box-shadow: 0 0 38px rgba(251, 191, 36, 0.68), 0 0 64px rgba(56, 189, 248, 0.38), 0 18px 38px rgba(7, 11, 22, 0.62);
+                box-shadow: 0 0 38px rgba(251, 191, 36, 0.66), 0 0 64px rgba(56, 189, 248, 0.36), 0 18px 36px rgba(7, 11, 22, 0.62);
                 border-color: rgba(253, 224, 71, 0.95);
-                transform: translateY(-2px);
             }
         }
+        @media (prefers-reduced-motion: reduce) {
+            .hero-icon-box { animation: none !important; }
+        }
         .hero-icon-box {
-            width: 184px;
-            height: 184px;
-            border-radius: 22px;
+            width: 172px;
+            height: 172px;
+            border-radius: 20px;
             overflow: hidden;
             background: #0F172A;
             border: 2.5px solid rgba(253, 230, 138, 0.72);
@@ -107,107 +176,48 @@ st.markdown(
             display: block;
         }
         .hero-caption {
-            font-size: 0.74rem;
+            font-size: 0.78rem;
             font-weight: 600;
             color: #E2E8F0;
-            background: rgba(15, 23, 42, 0.62);
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            padding: 0.22rem 0.75rem;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 0.22rem 0.72rem;
             border-radius: 999px;
-            letter-spacing: 0.03em;
+            max-width: 100%;
+            text-align: center;
         }
-        @media (max-width: 760px) {
-            .hero-layout {
-                flex-direction: column-reverse;
-                align-items: flex-start;
-                gap: 1.25rem;
-            }
-            .hero-showcase {
-                width: 100%;
-            }
-            .hero-icon-box {
-                width: 148px;
-                height: 148px;
-            }
-        }
-        .hero-eyebrow {
-            display: inline-block;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #7DD3FC;
-            background: rgba(125, 211, 252, 0.12);
-            border: 1px solid rgba(125, 211, 252, 0.28);
-            padding: 0.22rem 0.68rem;
-            border-radius: 999px;
-            margin-bottom: 0.35rem;
-        }
-        .hero-card h1 {
-            margin: 0;
-            font-size: 2.15rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            letter-spacing: -0.03em;
-            line-height: 1.12;
-        }
-        .hero-card p {
-            margin: 0 0 1.2rem 0;
-            color: #CBD5E1;
-            font-size: 0.98rem;
-            line-height: 1.6;
-            max-width: 780px;
-        }
-        .badge-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.55rem;
-        }
-        .badge {
-            background: rgba(255, 255, 255, 0.10);
-            backdrop-filter: blur(6px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: #F8FAFC;
-            padding: 0.34rem 0.85rem;
-            border-radius: 999px;
-            font-size: 0.79rem;
-            font-weight: 600;
-        }
+        /* Section headers with 1px hairline rules */
         .pane-title {
             font-size: 1.15rem;
-            font-weight: 800;
-            color: #0F172A;
+            font-weight: 700;
+            color: #111A17;
             letter-spacing: -0.015em;
-            margin: 0 0 0.25rem 0;
+            margin: 0 0 0.2rem 0;
         }
         .pane-sub {
-            font-size: 0.83rem;
-            color: #64748B;
-            margin: 0 0 0.65rem 0;
+            font-size: 0.84rem;
+            color: #52605B;
+            margin: 0 0 0.75rem 0;
         }
-        .section-tag {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-size: 0.73rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #1D4ED8;
-            margin: 0.85rem 0 0.45rem 0;
+        .section-rule {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #14503F;
+            margin: 1.25rem 0 0.5rem 0;
             padding-bottom: 0.35rem;
-            border-bottom: 1px solid #E2E8F0;
+            border-bottom: 1px solid #D7DBD3;
         }
+        .section-rule:first-of-type {
+            margin-top: 0.35rem;
+        }
+        /* Price readout block */
         .price-banner {
-            background:
-                radial-gradient(circle at 95% 15%, rgba(37, 99, 235, 0.08) 0%, transparent 50%),
-                linear-gradient(135deg, #FFFFFF 0%, #F0F7FF 100%);
-            border: 1px solid #BFDBFE;
-            border-left: 6px solid #2563EB;
-            border-radius: 16px;
-            padding: 1.55rem 1.75rem;
-            margin-bottom: 1rem;
-            box-shadow: 0 10px 28px rgba(37, 99, 235, 0.09);
+            background: #FFFFFF;
+            border: 1px solid #D7DBD3;
+            border-left: 5px solid #14503F;
+            border-radius: 12px;
+            padding: 1.25rem 1.45rem;
+            margin-bottom: 0.85rem;
         }
         .price-top {
             display: flex;
@@ -215,77 +225,53 @@ st.markdown(
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
-            margin-bottom: 0.45rem;
+            margin-bottom: 0.3rem;
         }
         .price-label {
-            font-size: 0.75rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.11em;
-            color: #1D4ED8;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #52605B;
         }
         .band-pill {
-            padding: 0.26rem 0.82rem;
+            display: inline-block;
+            width: fit-content;
+            padding: 0.22rem 0.7rem;
             border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.01em;
-        }
-        .band-low { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
-        .band-med { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
-        .band-high { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
-        .price-value {
-            font-size: 2.95rem;
-            font-weight: 800;
-            color: #0B132B;
-            line-height: 1.06;
-            letter-spacing: -0.03em;
-            font-variant-numeric: lining-nums tabular-nums;
-        }
-        .price-sub {
-            font-size: 0.95rem;
-            color: #475569;
-            margin-top: 0.45rem;
+            font-size: 0.8rem;
             font-weight: 600;
         }
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.8rem;
-            margin-bottom: 1rem;
-        }
-        .kpi-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-top: 3px solid #CBD5E1;
-            border-radius: 14px;
-            padding: 0.95rem 1.05rem;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-        }
-        .kpi-card.kpi-med {
-            border-top-color: #2563EB;
-        }
-        .kpi-title {
-            font-size: 0.7rem;
+        .band-low { background: #FDF2ED; color: #9A411E; border: 1px solid #E9B9A6; }
+        .band-med { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+        .band-high { background: #E9F3EF; color: #14503F; border: 1px solid #B7D6CB; }
+        .price-value {
+            font-size: 3.1rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #64748B;
-            margin-bottom: 0.25rem;
+            color: #111A17;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums lining-nums;
         }
-        .kpi-num {
-            font-size: 1.28rem;
-            font-weight: 800;
-            color: #0F172A;
-            font-variant-numeric: lining-nums tabular-nums;
+        .price-sub {
+            font-size: 0.94rem;
+            color: #3D4A45;
+            margin-top: 0.35rem;
+            font-weight: 500;
         }
+        .mae-line {
+            font-size: 0.82rem;
+            color: #52605B;
+            margin-top: 0.55rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #E6E9E3;
+            font-variant-numeric: tabular-nums lining-nums;
+        }
+        /* Comparable peers single range bar */
         .range-card {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 1.1rem 1.3rem;
-            margin-bottom: 1rem;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+            border: 1px solid #D7DBD3;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 0.85rem;
         }
         .range-header {
             display: flex;
@@ -293,115 +279,179 @@ st.markdown(
             align-items: baseline;
             flex-wrap: wrap;
             gap: 0.4rem;
-            margin-bottom: 0.25rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #3D4A45;
         }
         .range-track {
             position: relative;
-            height: 11px;
-            background: #E2E8F0;
+            height: 10px;
+            background: #E2E6DF;
             border-radius: 999px;
-            margin: 0.8rem 0 0.5rem 0;
+            margin: 0.85rem 0 0.55rem 0;
         }
         .range-fill {
             position: absolute;
             top: 0;
             left: 0;
             height: 100%;
-            background: linear-gradient(90deg, #60A5FA, #2563EB);
+            background: #14503F;
             border-radius: 999px;
         }
         .range-dot {
             position: absolute;
-            top: -4.5px;
+            top: -5px;
             width: 20px;
             height: 20px;
-            background: #1D4ED8;
+            background: #14503F;
             border: 3px solid #FFFFFF;
             border-radius: 50%;
-            box-shadow: 0 2px 8px rgba(29, 78, 216, 0.45);
+            box-shadow: 0 2px 6px rgba(17, 26, 23, 0.35);
             transform: translateX(-50%);
         }
         .range-labels {
             display: flex;
             justify-content: space-between;
-            font-size: 0.77rem;
-            color: #64748B;
+            font-size: 0.82rem;
+            color: #111A17;
             font-weight: 600;
-            font-variant-numeric: lining-nums tabular-nums;
+            font-variant-numeric: tabular-nums lining-nums;
+        }
+        .range-labels span small {
+            color: #52605B;
+            font-weight: 500;
+        }
+        /* Clean hairline tables & sensitivity bars */
+        .clean-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+            background: #FFFFFF;
+            border: 1px solid #D7DBD3;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .clean-table th, .clean-table td {
+            padding: 0.48rem 0.7rem;
+            border-bottom: 1px solid #E6E9E3;
+            text-align: left;
+            color: #111A17;
+        }
+        .clean-table th {
+            font-weight: 600;
+            color: #52605B;
+            background: #F8F9F7;
+        }
+        .clean-table td.num, .clean-table th.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums lining-nums;
+            font-weight: 600;
+        }
+        .sens-row {
+            padding: 0.45rem 0;
+            border-bottom: 1px solid #E6E9E3;
+        }
+        .sens-row:last-child { border-bottom: none; }
+        .sens-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.5rem;
+            font-size: 0.84rem;
+            margin-bottom: 0.25rem;
+        }
+        .sens-label { color: #111A17; font-weight: 500; }
+        .sens-suffix { color: #64748B; font-size: 0.78rem; font-weight: 400; }
+        .sens-val { color: #14503F; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+        .sens-track {
+            height: 6px;
+            background: #E6E9E3;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .sens-bar {
+            height: 100%;
+            background: #14503F;
+            border-radius: 999px;
+        }
+        /* Tabs styling */
+        button[data-baseweb="tab"] {
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+            color: #52605B !important;
+        }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            color: #14503F !important;
+        }
+        div[data-baseweb="tab-highlight"] {
+            background-color: #14503F !important;
+            height: 2px !important;
         }
         .driver-box {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 1rem 1.25rem;
+            border: 1px solid #D7DBD3;
+            border-radius: 12px;
+            padding: 0.9rem 1.15rem;
             margin-top: 0.5rem;
         }
         .driver-title {
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             font-weight: 700;
-            color: #0F172A;
-            margin-bottom: 0.5rem;
+            color: #111A17;
+            margin-bottom: 0.45rem;
         }
         .driver-chip {
             display: inline-block;
-            background: #F8FAFC;
-            border: 1px solid #CBD5E1;
-            color: #1E293B;
-            padding: 0.26rem 0.72rem;
+            background: #F4F6F9;
+            border: 1px solid #D7DBD3;
+            color: #111A17;
+            padding: 0.22rem 0.65rem;
             border-radius: 999px;
-            font-size: 0.77rem;
-            font-weight: 600;
-            margin: 0.2rem 0.25rem 0.2rem 0;
-        }
-        div[data-testid="stVerticalBlockBorderWrapper"] {
-            background-color: #FFFFFF;
-            border-radius: 16px;
-            border-color: #E2E8F0;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
-        }
-        div[data-testid="stExpander"] {
-            background-color: #FFFFFF;
-            border-radius: 14px;
-            border: 1px solid #E2E8F0;
+            font-size: 0.81rem;
+            font-weight: 500;
+            margin: 0.18rem 0.22rem 0.18rem 0;
         }
         div.stButton > button[kind="secondary"] {
-            border-radius: 11px;
+            border-radius: 8px;
             font-weight: 600;
             font-size: 0.82rem;
-            border: 1px solid #CBD5E1;
+            min-height: 40px;
+            border: 1px solid #D7DBD3;
             background-color: #FFFFFF;
-            color: #0F172A;
-            transition: all 0.18s ease;
+            color: #111A17;
+            white-space: nowrap;
         }
         div.stButton > button[kind="secondary"]:hover {
-            border-color: #2563EB;
-            color: #1D4ED8;
-            background-color: #EFF6FF;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+            border-color: #14503F;
+            color: #14503F;
+            background-color: #E9F3EF;
         }
         div.stButton > button[kind="primary"] {
-            border-radius: 12px;
+            min-height: 48px;
+            border-radius: 10px;
             font-weight: 700;
-            padding-top: 0.7rem;
-            padding-bottom: 0.7rem;
-            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            font-size: 0.94rem;
+            background-color: #14503F;
             border: none;
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
-            transition: all 0.18s ease;
+            color: #FFFFFF;
         }
         div.stButton > button[kind="primary"]:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.36);
-        }
-        .driver-chip:hover {
-            border-color: #93C5FD;
-            background: #EFF6FF;
-            color: #1D4ED8;
+            background-color: #0E3B2E;
         }
         input, select, textarea {
             direction: ltr !important;
-            font-variant-numeric: lining-nums tabular-nums !important;
+            font-variant-numeric: tabular-nums lining-nums !important;
+        }
+        @media (max-width: 768px) {
+            .hero-card { padding: 1.25rem 1.15rem; }
+            .hero-layout { flex-direction: column-reverse; align-items: flex-start; gap: 1rem; }
+            .hero-showcase { width: 100%; }
+            .hero-icon-box { width: 136px; height: 136px; }
+            .spec-grid { grid-template-columns: 1fr; }
+            .spec-cell { border-right: none; }
+            .spec-cell:nth-child(n+3) { border-bottom: 1px solid rgba(148, 163, 184, 0.22); }
+            .spec-cell:last-child { border-bottom: none; }
+            .price-value { font-size: 2.35rem; }
         }
     </style>
     """,
@@ -409,36 +459,25 @@ st.markdown(
 )
 
 
-# Numbers must read 1,500 and $182,936 on every device. The CSS above already
-# forces left-to-right; this adds a phone summary strip and pins the page
-# language, blocks machine translation and forces the browser's number
-# formatter to en-US, so no locale can turn the digits Arabic.
+# Mobile summary strip + force Latin digits on Arabic OS/browser locales.
 st.markdown(
     """
     <style>
         .mobile-price { display: none; }
-        @media (max-width: 700px) {
+        @media (max-width: 768px) {
             .mobile-price {
                 display: flex; flex-wrap: wrap; align-items: center;
-                gap: 0.35rem 0.75rem; background: #FFFFFF; border: 1px solid #BFDBFE;
-                border-left: 6px solid #2563EB; border-radius: 14px;
+                justify-content: space-between;
+                gap: 0.4rem 0.75rem; background: #FFFFFF; border: 1px solid #D7DBD3;
+                border-left: 5px solid #14503F; border-radius: 12px;
                 padding: 0.85rem 1rem; margin-bottom: 0.75rem;
                 max-width: 100%; box-sizing: border-box;
             }
-            .mp-label { flex: 0 1 auto; font-size: 0.7rem; font-weight: 700;
-                        text-transform: uppercase; letter-spacing: 0.08em;
-                        color: #1D4ED8; line-height: 1.2; }
-            .mp-value { flex: 0 0 auto; font-size: 1.6rem; font-weight: 800;
-                        color: #0F172A; font-variant-numeric: lining-nums tabular-nums; }
-            .mp-pill { flex: 0 1 auto; max-width: 100%; font-size: 0.66rem;
-                       font-weight: 700; padding: 0.22rem 0.55rem; border-radius: 999px;
-                       white-space: normal; overflow-wrap: break-word; text-align: center; }
-        }
-        @media (max-width: 430px) {
-            /* the pill gets its own line, so no label can run off the card */
-            .mp-pill { flex: 1 1 100%; margin-top: 0.1rem; }
-            .mp-label { flex: 1 1 auto; }
-            .mp-value { font-size: 1.45rem; }
+            .mp-label { font-size: 0.81rem; font-weight: 600; color: #52605B; }
+            .mp-value { font-size: 1.75rem; font-weight: 700; color: #111A17;
+                        font-variant-numeric: tabular-nums lining-nums; }
+            .mp-pill { display: inline-block; width: fit-content; font-size: 0.78rem;
+                       font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
         }
     </style>
     """,
@@ -480,7 +519,7 @@ DIGITS_JS = """
 
 try:
     st.iframe(DIGITS_JS, height=0)
-except Exception:  # older Streamlit without st.iframe
+except Exception:
     components.html(DIGITS_JS, height=0)
 
 
@@ -504,8 +543,10 @@ def _help_for(spec):
     if effect < 1:
         tail = "At the default house this field moves the estimate by nothing at all."
     elif effect < 1000:
-        tail = (f"At the default house this field moves the estimate by about ${effect:,.0f} over its "
-                f"whole range, which is inside the model's average error.")
+        tail = (
+            f"At the default house this field moves the estimate by about ${effect:,.0f} over its "
+            f"whole range, which is inside the model's average error."
+        )
     else:
         tail = f"At the default house this field moves the estimate by up to ${effect:,.0f}."
     return (base + " " + tail).strip()
@@ -523,8 +564,11 @@ def _show(v):
 
 def change_note(previous, current, old_price, new_price):
     """One line that says what the last edit did, in dollars."""
-    moved = [(M.FORM_COLS[i], previous[i], current[i]) for i in range(len(current))
-             if str(previous[i]) != str(current[i])]
+    moved = [
+        (M.FORM_COLS[i], previous[i], current[i])
+        for i in range(len(current))
+        if str(previous[i]) != str(current[i])
+    ]
     if not moved:
         return ""
     delta = new_price - old_price
@@ -532,21 +576,29 @@ def change_note(previous, current, old_price, new_price):
         col, old, new = moved[0]
         label = M.LABEL[col]
         if not str(new).strip():
-            return (f"**{label}** was left empty, so the dataset's typical value "
-                    f"({_show(M.DEFAULTS[col])}) was used. The estimate is ${new_price:,.0f}.")
+            return (
+                f"**{label}** was left empty, so the dataset's typical value "
+                f"({_show(M.DEFAULTS[col])}) was used. The estimate is ${new_price:,.0f}."
+            )
         if abs(delta) < 1:
-            return (f"**{label}** {_show(old)} to {_show(new)}: **no change**. No tree in this model "
-                    f"splits on that value for a house like this, so the estimate stays at "
-                    f"${new_price:,.0f}.")
-        return (f"**{label}** {_show(old)} to {_show(new)}: the estimate moved "
-                f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**.")
+            return (
+                f"**{label}** {_show(old)} to {_show(new)}: **no change**. No tree in this model "
+                f"splits on that value for a house like this, so the estimate stays at "
+                f"${new_price:,.0f}."
+            )
+        return (
+            f"**{label}** {_show(old)} to {_show(new)}: the estimate moved "
+            f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**."
+        )
     names = ", ".join(M.LABEL[c] for c, _, _ in moved[:4])
     if len(moved) > 4:
         names += f" and {len(moved) - 4} more"
     if abs(delta) < 1:
         return f"**{len(moved)} fields changed** ({names}): **no change** to the estimate."
-    return (f"**{len(moved)} fields changed** ({names}): the estimate moved "
-            f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**.")
+    return (
+        f"**{len(moved)} fields changed** ({names}): the estimate moved "
+        f"**{'up' if delta > 0 else 'down'} ${abs(delta):,.0f}**."
+    )
 
 
 def widget(spec):
@@ -575,14 +627,7 @@ def _hero_house_html():
         with open(img_path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode("ascii")
         return f'<img class="hero-icon-img" src="data:image/jpeg;base64,{b64}" alt="Illuminated Ames home"/>'
-    return (
-        '<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        '<path d="M4.5 18.5L20 5.5L35.5 18.5" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-        '<path d="M8.5 15.8V32.5C8.5 33.6 9.4 34.5 10.5 34.5H29.5C30.6 34.5 31.5 33.6 31.5 32.5V15.8" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"/>'
-        '<rect x="12" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>'
-        '<rect x="23" y="17.5" width="5" height="4" rx="1.2" fill="#FDE68A"/>'
-        '</svg>'
-    )
+    return ""
 
 
 st.markdown(
@@ -590,20 +635,31 @@ st.markdown(
     <div class="hero-card notranslate" translate="no">
         <div class="hero-layout">
             <div class="hero-copy">
-                <div class="hero-eyebrow">Ames, Iowa · Residential Valuation Engine</div>
                 <h1>AmesValue — House Price Prediction</h1>
-                <p>Ames Housing, 1,460 sales. Gradient Boosting on {len(M.FEATURES)} features, log target,
-                notebook 5-fold cross-validated MAE ${M.REPORT['cv_mae_after']:,}. Fill in what you know and leave the rest at defaults.</p>
-                <div class="badge-row">
-                    <span class="badge">Gradient Boosting · 400 trees · depth 3</span>
-                    <span class="badge">{len(M.FEATURES)} features ({len(M.FORM)} on form)</span>
-                    <span class="badge">Notebook test R² {M.REPORT['test_r2']:.2f}</span>
-                    <span class="badge">Notebook test MAE ${M.REPORT['test_mae']:,}</span>
+                <p class="hero-sub">Supervised Gradient Boosting valuation trained on Ames, Iowa residential sales.
+                Enter known property attributes below; unspecified fields use dataset medians and modes.</p>
+                <div class="spec-grid">
+                    <div class="spec-cell">
+                        <div class="spec-k">Dataset</div>
+                        <div class="spec-v">Ames Housing, 1,460 sales</div>
+                    </div>
+                    <div class="spec-cell">
+                        <div class="spec-k">Model</div>
+                        <div class="spec-v">Gradient Boosting, 400 trees, depth 3</div>
+                    </div>
+                    <div class="spec-cell">
+                        <div class="spec-k">5-fold CV MAE</div>
+                        <div class="spec-v">${M.REPORT['cv_mae_after']:,} ({len(M.FEATURES)} features, {len(M.FORM)} on form)</div>
+                    </div>
+                    <div class="spec-cell">
+                        <div class="spec-k">Holdout R²</div>
+                        <div class="spec-v">{M.REPORT['test_r2']:.2f} (MAE ${M.REPORT['test_mae']:,})</div>
+                    </div>
                 </div>
             </div>
             <div class="hero-showcase">
                 <div class="hero-icon-box">{_hero_house_html()}</div>
-                <div class="hero-caption">🏡 1,460 Verified Ames Sales</div>
+                <div class="hero-caption">Ames, Iowa · 1,460 sales</div>
             </div>
         </div>
     </div>
@@ -613,13 +669,14 @@ st.markdown(
 
 top_slot = st.container()
 
-left, right = st.columns([5, 6], gap="large")
+left, right = st.columns([7, 5], gap="large")
 
 CORE_GROUPS = [
-    ("📍 Location & Size", {"Neighborhood", "LotArea", "GrLivArea", "TotalBsmtSF", "YearBuilt"}),
-    ("🛁 Rooms & Garage", {"FullBath", "HalfBath", "GarageCars", "Fireplaces"}),
-    ("⭐ Quality & Features", {"OverallQual", "OverallCond", "KitchenQual", "ExterQual", "CentralAir"}),
+    ("Location & size", ["Neighborhood", "LotArea", "GrLivArea", "TotalBsmtSF", "YearBuilt"]),
+    ("Rooms & garage", ["FullBath", "HalfBath", "GarageCars", "Fireplaces"]),
+    ("Quality & features", ["OverallQual", "OverallCond", "KitchenQual", "ExterQual", "CentralAir"]),
 ]
+CORE_BY_COL = {s["col"]: s for s in M.CORE}
 
 PRESETS = {
     "Suburban (CollgCr)": {},
@@ -657,7 +714,11 @@ def apply_preset(overrides):
 
 values_by_col = {}
 with left:
-    st.markdown('<div class="pane-title">Property details</div><div class="pane-sub">Load a benchmark home or customise the specs below</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="pane-title">Property details</div>'
+        '<div class="pane-sub">Load a benchmark home or edit fields directly</div>',
+        unsafe_allow_html=True,
+    )
     p_cols = st.columns(3)
     for idx, (label, overrides) in enumerate(PRESETS.items()):
         p_cols[idx].button(
@@ -667,20 +728,32 @@ with left:
             args=(overrides,),
             use_container_width=True,
         )
-    with st.container(border=True):
-        for group_title, group_cols in CORE_GROUPS:
-            st.markdown(f'<div class="section-tag">{group_title}</div>', unsafe_allow_html=True)
-            for spec in M.CORE:
-                if spec["col"] in group_cols:
-                    values_by_col[spec["col"]] = widget(spec)
+
+    for group_title, group_cols in CORE_GROUPS:
+        st.markdown(f'<div class="section-rule">{group_title}</div>', unsafe_allow_html=True)
+        for i in range(0, len(group_cols), 2):
+            pair = group_cols[i:i + 2]
+            c1, c2 = st.columns(2, gap="medium")
+            with c1:
+                values_by_col[pair[0]] = widget(CORE_BY_COL[pair[0]])
+            if len(pair) > 1:
+                with c2:
+                    values_by_col[pair[1]] = widget(CORE_BY_COL[pair[1]])
 
     with st.expander("More detail (optional — 30 additional fields)", expanded=False):
-        st.caption("Every field in this section reaches the model. How far each one moves the "
-                   "estimate is in the table at the bottom of the page.")
-        for spec in M.MORE:
-            values_by_col[spec["col"]] = widget(spec)
+        st.caption(
+            "Every field in this section reaches the model. See Feature sensitivity for each field's dollar impact."
+        )
+        for i in range(0, len(M.MORE), 2):
+            pair = M.MORE[i:i + 2]
+            c1, c2 = st.columns(2, gap="medium")
+            with c1:
+                values_by_col[pair[0]["col"]] = widget(pair[0])
+            if len(pair) > 1:
+                with c2:
+                    values_by_col[pair[1]["col"]] = widget(pair[1])
 
-    st.button("Estimate the price", type="primary", use_container_width=True)
+    st.button("Estimate the price", type="primary")
 
 values = [values_by_col[spec["col"]] for spec in M.FORM]
 
@@ -698,7 +771,12 @@ if previous_values and len(previous_values) == len(values) and current_price is 
 st.session_state["previous_values"] = list(values)
 
 with right:
-    st.markdown('<div class="pane-title">Estimated valuation</div><div class="pane-sub">Live model output compared against the 12 closest Ames sales</div>', unsafe_allow_html=True)
+    st.markdown('<span class="sticky-sentinel"></span>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="pane-title">Estimated valuation</div>'
+        '<div class="pane-sub">Live model output compared against the 12 closest Ames sales</div>',
+        unsafe_allow_html=True,
+    )
     bad_nums = []
     for spec in M.FORM:
         if spec["widget"] == "num":
@@ -709,10 +787,10 @@ with right:
                 bad_nums.append(f'**{spec["label"]}** (`{raw_v or "empty"}`)')
     if bad_nums:
         st.error("Please enter a valid number for: " + ", ".join(bad_nums))
+
     headline, warn, assumed = M.estimate(*values)
 
     if warn:
-        # straight above the price, never below the cards
         st.warning(warn.replace("$", "\\$"))
 
     lines = headline.splitlines()
@@ -736,7 +814,7 @@ with right:
             lo_f = float(comp_match.group(1).replace(",", ""))
             hi_f = float(comp_match.group(2).replace(",", ""))
             if price_num < lo_f:
-                band_cls, band_label = "band-med", "Below the 12-peer range"
+                band_cls, band_label = "band-low", "Below the 12-peer range"
             elif price_num > hi_f:
                 band_cls, band_label = "band-low", "Above the 12-peer range"
             else:
@@ -747,8 +825,8 @@ with right:
         with top_slot:
             st.markdown(
                 f'<div class="mobile-price notranslate" translate="no">'
-                f'<span class="mp-label">Estimated sale price</span>'
-                f'<span class="mp-value">{price_str}</span>'
+                f'<div><div class="mp-label">Estimated sale price</div>'
+                f'<div class="mp-value">{price_str}</div></div>'
                 f'<span class="mp-pill {band_cls}">{band_label}</span>'
                 f'</div>',
                 unsafe_allow_html=True,
@@ -758,18 +836,18 @@ with right:
             f"""
             <div class="price-banner notranslate" translate="no">
                 <div class="price-top">
-                    <span class="price-label">Estimated Sale Price</span>
+                    <span class="price-label">Estimated sale price</span>
                     <span class="band-pill {band_cls}">{band_label}</span>
                 </div>
                 <div class="price-value">{price_str}</div>
                 <div class="price-sub">{sqft_line}</div>
+                <div class="mae-line">Holdout MAE ${M.META['test_mae']:,.0f} (notebook) / ${M.REPORT['test_mae']:,} (this build) · R² {M.REPORT['test_r2']:.2f}</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
         if note:
-            # a pair of $ signs would otherwise be read as a maths formula
             st.markdown(note.replace("$", "\\$"))
 
         # Track recent distinct valuations for side-by-side comparison
@@ -786,13 +864,12 @@ with right:
             del hist[4:]
 
         tab_peers, tab_defaults, tab_effects = st.tabs([
-            "📊 Comparable Peers",
-            "📋 Assumed Defaults",
-            "🎛️ Feature Sensitivity",
+            "Comparable peers",
+            "Assumed defaults",
+            "Feature sensitivity",
         ])
 
         with tab_peers:
-            # Comparable range numbers were parsed above for the pill and the cards
             if comp_match:
                 lo_s, hi_s, med_s = comp_match.group(1), comp_match.group(2), comp_match.group(3)
                 lo_f = float(lo_s.replace(",", ""))
@@ -802,78 +879,99 @@ with right:
 
                 st.markdown(
                     f"""
-                    <div class="kpi-grid notranslate" translate="no">
-                        <div class="kpi-card">
-                            <div class="kpi-title">12-Peer Low</div>
-                            <div class="kpi-num">${lo_s}</div>
-                        </div>
-                        <div class="kpi-card kpi-med">
-                            <div class="kpi-title">12-Peer Median</div>
-                            <div class="kpi-num">${med_s}</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="kpi-title">12-Peer High</div>
-                            <div class="kpi-num">${hi_s}</div>
-                        </div>
-                    </div>
                     <div class="range-card notranslate" translate="no">
                         <div class="range-header">
-                            <span class="kpi-title">Where This Estimate Sits vs. 12 Closest Sales</span>
-                            <span class="kpi-title" style="color:#1D4ED8;">Blue dot = {price_str}</span>
+                            <span>12 closest comparable sales</span>
+                            <span style="color:#14503F;">Estimate: {price_str}</span>
                         </div>
                         <div class="range-track">
                             <div class="range-fill" style="width: {pct:.1f}%;"></div>
                             <div class="range-dot" style="left: {pct:.1f}%;"></div>
                         </div>
                         <div class="range-labels">
-                            <span>Low: ${lo_s}</span>
-                            <span>Median: ${med_s}</span>
-                            <span>High: ${hi_s}</span>
+                            <span><small>Low </small>${lo_s}</span>
+                            <span><small>Median </small>${med_s}</span>
+                            <span><small>High </small>${hi_s}</span>
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-            if rest_md:
-                with st.container(border=True):
-                    # a pair of $ signs would otherwise be read as a maths formula
-                    st.markdown(rest_md.replace("$", "\\$"))
-
             if len(hist) > 1:
-                with st.expander("Recent comparisons (this session)", expanded=True):
-                    st.dataframe(pd.DataFrame(hist), hide_index=True, use_container_width=True)
+                rows_h = "".join(
+                    f"<tr><td>{html.escape(r['Neighbourhood'])}</td>"
+                    f"<td class='num'>{html.escape(r['Sq Ft'])}</td>"
+                    f"<td class='num'>{html.escape(r['Quality'])}</td>"
+                    f"<td class='num'>{html.escape(r['Estimate'])}</td>"
+                    f"<td>{html.escape(r['Status'])}</td></tr>"
+                    for r in hist
+                )
+                st.markdown(
+                    "<table class='clean-table notranslate' translate='no'>"
+                    "<thead><tr><th>Neighbourhood</th><th class='num'>Sq ft</th>"
+                    "<th class='num'>Qual</th><th class='num'>Estimate</th><th>Status</th></tr></thead>"
+                    f"<tbody>{rows_h}</tbody></table>",
+                    unsafe_allow_html=True,
+                )
 
         with tab_defaults:
-            st.markdown(assumed)
+            # Parse 4-col markdown table from M.estimate into a clean 2-col hairline table
+            def_rows = []
+            for line in assumed.splitlines():
+                if line.startswith("|") and not line.startswith("|---") and not line.startswith("| field"):
+                    parts = [p.strip() for p in line.strip("|").split("|")]
+                    for j in range(0, len(parts) - 1, 2):
+                        if parts[j]:
+                            def_rows.append((parts[j], parts[j + 1]))
+            rows_d = "".join(
+                f"<tr><td>{html.escape(k)}</td><td class='num'>{html.escape(v)}</td></tr>"
+                for k, v in def_rows
+            )
+            st.markdown(
+                f"<p style='font-size:0.84rem;color:#52605B;margin-bottom:0.6rem;'>"
+                f"{len(def_rows)} of {len(M.FEATURES)} model features were not set on the form and use dataset typical values.</p>"
+                "<table class='clean-table notranslate' translate='no'>"
+                "<thead><tr><th>Field</th><th class='num'>Value used</th></tr></thead>"
+                f"<tbody>{rows_d}</tbody></table>",
+                unsafe_allow_html=True,
+            )
 
         with tab_effects:
+            max_eff = max((d["effect"] for d in EFFECTS), default=1.0) or 1.0
+            bars_html = []
+            for d in EFFECTS:
+                pct_w = max(0.0, min(100.0, d["effect"] / max_eff * 100.0))
+                suffix = " · more detail" if d["section"] != "core" else ""
+                bars_html.append(
+                    f'<div class="sens-row">'
+                    f'<div class="sens-top"><span class="sens-label">{html.escape(d["label"])}'
+                    f'<span class="sens-suffix">{suffix}</span></span>'
+                    f'<span class="sens-val">${d["effect"]:,.0f}</span></div>'
+                    f'<div class="sens-track"><div class="sens-bar" style="width:{pct_w:.1f}%;"></div></div>'
+                    f'</div>'
+                )
             st.markdown(
-                "One field at a time, everything else at its default. The top rows are the levers this "
-                "model actually uses; a field at the bottom is one it has learned to ignore, so "
-                "changing it will leave the price where it is."
+                f'<div class="notranslate" translate="no">{"".join(bars_html)}</div>',
+                unsafe_allow_html=True,
             )
-            table = pd.DataFrame([
-                {"Section": "main" if d["section"] == "core" else "more detail",
-                 "Field": d["label"],
-                 "Moves the estimate by": f"${d['effect']:,.0f}"}
-                for d in EFFECTS
-            ])
-            st.dataframe(table, hide_index=True, use_container_width=True)
+
+        with st.expander("How this number is made", expanded=False):
+            if rest_md:
+                st.markdown(rest_md.replace("$", "\\$"))
+            st.caption(
+                "Living area is the above-grade area; the second-floor box splits it into floors. "
+                "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
+                "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently. "
+                f"In the notebook run, read as a price band on the same 292 held-out houses, the model is right "
+                f"{M.REPORT['band_accuracy']:.1%} of the time (macro-F1 {M.REPORT['macro_f1']:.3f}); "
+                "the confusion matrix is in the notebook."
+            )
     else:
         st.markdown(headline)
         with st.expander("Every field that was left at its default", expanded=False):
             st.markdown(assumed)
 
-st.divider()
-st.caption(
-    "Living area is the above-grade area; the second-floor box splits it into floors. "
-    "Total floor area, house age and the bathroom count are derived, exactly as the notebook "
-    "derives them. Unknown or out-of-range values are reported above the result, never guessed at silently. "
-    f"In the notebook run, read as a price band on the same 292 held-out houses, the model is right "
-    f"{M.REPORT['band_accuracy']:.1%} of the time (macro-F1 {M.REPORT['macro_f1']:.3f}); "
-    "the confusion matrix is in the notebook."
-)
 chips = " ".join(f'<span class="driver-chip">{d}</span>' for d in M.TOP_DRIVERS)
 st.markdown(
     f'<div class="driver-box notranslate" translate="no"><div class="driver-title">Top SHAP value drivers</div>{chips}</div>',
